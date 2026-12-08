@@ -35,7 +35,7 @@ The CRM runs the day-to-day agency workflow: properties, sellers and buyers, lea
 | Backend | PHP 8.3+, Laravel 13 |
 | Admin UI | Filament 4 |
 | Frontend | Blade, Tailwind CSS 4, Vite 8 |
-| Database | SQLite by default (MySQL/PostgreSQL compatible) |
+| Database | SQLite by default |
 | Queue, cache, sessions | Database drivers |
 | Email | SMTP |
 | Integrations | Google Maps, reCAPTCHA v3, Gemini/OpenAI, `ss.lv`, `city24.lv` |
@@ -51,10 +51,10 @@ The CRM runs the day-to-day agency workflow: properties, sellers and buyers, lea
 
 ## Requirements
 
-- PHP 8.3 or newer with the usual Laravel extensions (`pdo_sqlite`, `mbstring`, `openssl`, `fileinfo`, `gd` or `imagick` for image processing)
+- PHP 8.3 or newer with `pdo_sqlite`, `mbstring`, `openssl`, `fileinfo` and `gd`
 - Composer 2
-- Node.js 20 or newer and npm
-- SQLite (default) or another supported database
+- Node.js 20.19+ or 22.12+ and npm
+- SQLite (the supported production setup)
 
 ## Getting started
 
@@ -176,7 +176,7 @@ The site can also run from the bundled snapshot in `resources/site/` for preview
 - Database and uploaded files are backed up separately, daily, with configurable retention.
 - Backups are written outside the web root on production via `BACKUP_DIR`.
 - Uploaded images are optimized on upload and can be rebuilt with `pdc:optimize-images`.
-- Audit history is retained for 730 days.
+- The audit log records changes across the CRM.
 - Client erasure is soft for 30 days and then hard-deleted by `pdc:gdpr-purge`.
 
 ## Deployment
