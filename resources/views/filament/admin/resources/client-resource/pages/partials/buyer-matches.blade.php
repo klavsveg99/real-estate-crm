@@ -26,6 +26,9 @@
                         $propertySlug = $property->slug ?? $property->getKey();
                         $canViewProperty = (auth()->user()?->can('manage') ?? false)
                             || (int) $property->owner_user_id === (int) auth()->id();
+                        $canSendOffer = (auth()->user()?->can('manage') ?? false)
+                            || $canViewProperty
+                            || (int) $record->owner_user_id === (int) auth()->id();
                         $bodyHtml = '<p>Sveiki,</p>'
                             .'<p>piedāvājam Jums atbilstošu īpašumu: <a href="'.e($property->public_url).'">'.e($property->title).'</a></p>'
                             .'<p><strong>'.e($property->price_display).'</strong>'.($property->city ? ' · '.e($property->city) : '').'</p>'
@@ -80,7 +83,7 @@
                                 @endif
                             </div>
                             <div style="display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap;">
-                                @if ($record->email && $canOffer)
+                                @if ($record->email && $canOffer && $canSendOffer)
                                     <button
                                         type="button"
                                         data-offer-detail="{{ json_encode($offerDetail, JSON_UNESCAPED_UNICODE) }}"

@@ -36,7 +36,9 @@ class ClientAttachmentEmailController extends Controller
         }
 
         $user = $request->user();
-        if (! $user->can('manage') && $client->owner_user_id !== $user->id) {
+        // Kopīgā pircēju bāze: visi aģenti drīkst pievienot pielikumu
+        // (piem. piedāvājuma PDF) arī cita aģenta pircējam.
+        if (! $user->can('manage') && $client->owner_user_id !== $user->id && blank($client->buyer_status)) {
             return response()->json(['message' => 'Nav piekļuves.'], 403);
         }
 
