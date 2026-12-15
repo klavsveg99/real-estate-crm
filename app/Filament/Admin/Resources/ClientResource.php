@@ -10,6 +10,7 @@ use App\Filament\Forms\Components\AttachmentsGrid;
 use App\Filament\Forms\Components\PersonasKodsInput;
 use App\Filament\Forms\Components\PhoneInput;
 use App\Models\Client;
+use App\Models\CrmProperty;
 use App\Rules\Phone;
 use App\Support\AgentField;
 use App\Support\PhoneFormat;
@@ -53,12 +54,16 @@ class ClientResource extends Resource
 
     protected static ?int $navigationSort = 10;
 
-    // Aģenti redz tikai savus klientus - arī atverot tiešu URL.
+    // Aģenti redz savus klientus un visu kopīgo pircēju bāzi (klienti ar
+    // aizpildītu pircēja statusu/preferencēm) - arī atverot tiešu URL.
     public static function getEloquentQuery(): EloquentBuilder
     {
         return parent::getEloquentQuery()->when(
             ! auth()->user()?->can('manage'),
-            fn ($query) => $query->where('owner_user_id', auth()->id()),
+            fn ($query) => $query->where(function (EloquentBuilder $query): void {
+                $query->where('owner_user_id', auth()->id())
+                    ->orWhereNotNull('buyer_status');
+            }),
         );
     }
 
@@ -194,6 +199,63 @@ class ClientResource extends Resource
                 ]),
             ]),
 
+            Section::make('Pircēja vēlmes')
+                ->columnSpanFull()
+                ->columns(['default' => 1, 'md' => 2])
+                ->collapsible()
+                ->schema([
+                    Forms\Components\Select::make('buyer_status')
+                        ->label('Pircēja statuss')
+                        ->options(Client::BUYER_STATUSES)
+                        ->placeholder('Nav norādīts'),
+                    Forms\Components\Select::make('buyer_property_types')
+                        ->label('Īpašuma veids')
+                        ->options(CrmProperty::CATEGORIES)
+                        ->multiple()
+                        ->searchable(),
+                    Forms\Components\TagsInput::make('buyer_locations')
+                        ->label('Lokācijas')
+                        ->placeholder('Pilsēta, novads, pagasts...')
+                        ->columnSpanFull(),
+                    Forms\Components\TextInput::make('buyer_budget_min')
+                        ->label('Budžets no (€)')
+                        ->numeric()
+                        ->minValue(0)
+                        ->prefix('€'),
+                    Forms\Components\TextInput::make('buyer_budget_max')
+                        ->label('Budžets līdz (€)')
+                        ->numeric()
+                        ->minValue(0)
+                        ->prefix('€'),
+                    Forms\Components\TextInput::make('buyer_area_min')
+                        ->label('Platība no (m²)')
+                        ->numeric()
+                        ->minValue(0),
+                    Forms\Components\TextInput::make('buyer_area_max')
+                        ->label('Platība līdz (m²)')
+                        ->numeric()
+                        ->minValue(0),
+                    Forms\Components\Toggle::make('buyer_bank_financing')
+                        ->label('Bankas finansējums')
+                        ->live(),
+                    Forms\Components\Toggle::make('buyer_bank_approved')
+                        ->label('Bankas apstiprinājums jau ir')
+                        ->visible(fn (Get $get): bool => (bool) $get('buyer_bank_financing')),
+                    Forms\Components\Textarea::make('buyer_extra_wishes')
+                        ->label('Papildu vēlmes')
+                        ->rows(2)
+                        ->maxLength(2000)
+                        ->columnSpanFull(),
+                    Forms\Components\Checkbox::make('buyer_consent_at')
+                        ->label('Klients piekrīt datu apstrādei un piedāvājumu saņemšanai')
+                        ->inline()
+                        ->formatStateUsing(fn ($state): bool => filled($state))
+                        ->dehydrateStateUsing(fn (bool $state, ?Client $record = null): mixed => $state
+                            ? ($record?->buyer_consent_at ?? now())
+                            : null)
+                        ->columnSpanFull(),
+                ]),
+
             Section::make('Juridiskās personas dati')
                 ->columnSpanFull()
                 ->columns(2)
@@ -262,7 +324,7 @@ class ClientResource extends Resource
                     ->placeholder('-')
                     ->sortable()
                     ->visible(fn (): bool => ($table->getLivewire()?->activeTab ?? 'active') === 'lead'),
-                Tables\Columns\TextColumn::make('personas_kods')->label('Personas kods')->searchable()->sortable()->placeholder('-'),
+                Tables\Columns\TextColumn::make('personas_kods')->label('Personas kods')->searchable()->sortable()->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('crm_properties_count')
                     ->counts('crmProperties')
                     ->label('Īpašumi')

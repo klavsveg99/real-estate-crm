@@ -25,6 +25,12 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
+// Lightweight session check used by authenticated CRM tabs to notice when
+// the user was logged out (e.g. in another tab) or the session expired.
+Route::get('/auth/status', fn () => response()->json([
+    'authenticated' => auth()->check(),
+]))->name('auth.status');
+
 // One-time "new feature" popups: remember that this user dismissed one.
 Route::post('/feature-announcements/{feature}/seen', function (string $feature) {
     $user = request()->user();

@@ -27,7 +27,15 @@ class PropertyMarketingController extends Controller
     {
         $property = $this->resolveProperty($request, $propertySlug);
 
-        return view('marketing.property-flyer', $this->buildViewData($property, '600x267') + [
+        $data = $this->buildViewData($property, '600x267');
+
+        // Embed režīms (PDF pievienošana e-pastam no piedāvājuma popupa)
+        // nedrīkst pats sākt AI ģenerēšanu vai mainīt ierakstu.
+        if ($request->boolean('embed')) {
+            $data['shouldAutoGenerate'] = false;
+        }
+
+        return view('marketing.property-flyer', $data + [
             'qrDataUri' => $this->qrDataUri($property),
         ]);
     }
@@ -52,8 +60,12 @@ class PropertyMarketingController extends Controller
             ->firstOrFail();
 
         $user = $request->user();
+        $publicListing = in_array($property->status, ['published', 'reserved'], true);
         abort_unless(
-            $user->can('manage') || $property->owner_user_id === $user->id || $user->isPhoto(),
+            $user->can('manage')
+                || (int) $property->owner_user_id === (int) $user->id
+                || $user->isPhoto()
+                || ($publicListing && ! $user->isStudent() && ! $user->isPhoto()),
             403,
         );
 
@@ -152,7 +164,11 @@ class PropertyMarketingController extends Controller
         } catch (\Throwable $e) {
             report($e);
 
-            return response()->json(['message' => 'Apraksta ģenerēšana neizdevās.'], 500);
+            $message = $e instanceof \RuntimeException && filled($e->getMessage())
+                ? $e->getMessage()
+                : 'Apraksta ģenerēšana neizdevās. Mēģiniet vēlreiz.';
+
+            return response()->json(['message' => $message], 500);
         }
 
         $html = $this->truncateFlyerHtml($this->sanitizeFlyerHtml($html));

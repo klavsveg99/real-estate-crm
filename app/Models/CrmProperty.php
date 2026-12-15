@@ -218,6 +218,11 @@ class CrmProperty extends Model
         return $this->hasMany(CrmPropertyDescriptionRevision::class);
     }
 
+    public function buyerOffers(): HasMany
+    {
+        return $this->hasMany(BuyerPropertyOffer::class, 'crm_property_id');
+    }
+
     public function lawyerRequests(): HasMany
     {
         return $this->hasMany(LawyerRequest::class)->orderByDesc('created_at');

@@ -74,7 +74,7 @@ class EmailSettings extends Page
             $data = [];
         }
 
-        foreach (['greetings', 'offers', 'properties'] as $key) {
+        foreach (['greetings', 'offers', 'properties', 'buyers'] as $key) {
             $data[$key] = array_replace(
                 $defaults[$key],
                 is_array($data[$key] ?? null) ? $data[$key] : [],
@@ -186,6 +186,21 @@ class EmailSettings extends Page
 
                         Livewire::make(OfferHistoryTable::class)
                             ->columnSpanFull(),
+                    ]),
+
+                Section::make('Pircēju atbilstība')
+                    ->description('Cik procentus virs pircēja maksimālā budžeta objekts vēl tiek uzskatīts par atbilstošu.')
+                    ->collapsible()
+                    ->collapsed()
+                    ->schema([
+                        TextInput::make('buyers.match_tolerance_percent')
+                            ->label('Cenas pielaide virs budžeta (%)')
+                            ->numeric()
+                            ->minValue(0)
+                            ->maxValue(100)
+                            ->suffix('%')
+                            ->default(10)
+                            ->required(),
                     ]),
 
                 Section::make('Īpašumi')

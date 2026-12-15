@@ -28,6 +28,17 @@ class Client extends Model
         'address', 'bank_account', 'source', 'status', 'follow_up_at', 'follow_up_note',
         'gdpr_consent_at', 'greetings_enabled',
         'gdpr_erased_at', 'notes_md', 'owner_user_id',
+        'buyer_property_types', 'buyer_locations', 'buyer_budget_min', 'buyer_budget_max',
+        'buyer_area_min', 'buyer_area_max', 'buyer_bank_financing', 'buyer_bank_approved',
+        'buyer_extra_wishes', 'buyer_status', 'buyer_consent_at',
+    ];
+
+    /** Pircēja statuss atbilstības meklēšanai. */
+    public const BUYER_STATUSES = [
+        'active' => 'Aktīvs',
+        'paused' => 'Pauzē',
+        'purchased' => 'Nopircis',
+        'inactive' => 'Neaktuāls',
     ];
 
     /** Personas veids darījumā. */
@@ -175,7 +186,39 @@ class Client extends Model
         'follow_up_at' => 'date',
         'legal_representative' => 'array',
         'contact_person' => 'array',
+        'buyer_property_types' => 'array',
+        'buyer_locations' => 'array',
+        'buyer_budget_min' => 'decimal:2',
+        'buyer_budget_max' => 'decimal:2',
+        'buyer_area_min' => 'decimal:2',
+        'buyer_area_max' => 'decimal:2',
+        'buyer_bank_financing' => 'boolean',
+        'buyer_bank_approved' => 'boolean',
+        'buyer_consent_at' => 'datetime',
     ];
+
+    /** Vai klientam ir aizpildītas pircēja preferences (būtiskākie lauki). */
+    public function hasBuyerPreferences(): bool
+    {
+        return filled($this->buyer_property_types)
+            || filled($this->buyer_locations)
+            || filled($this->buyer_budget_min)
+            || filled($this->buyer_budget_max)
+            || filled($this->buyer_area_min)
+            || filled($this->buyer_area_max)
+            || filled($this->buyer_extra_wishes)
+            || filled($this->buyer_status);
+    }
+
+    public function isActiveBuyer(): bool
+    {
+        return $this->buyer_status === 'active';
+    }
+
+    public function getBuyerStatusLabelAttribute(): ?string
+    {
+        return $this->buyer_status ? (self::BUYER_STATUSES[$this->buyer_status] ?? $this->buyer_status) : null;
+    }
 
     /** Vai klients darījumā ir juridiska persona (SIA u.c.). */
     public function isLegalPerson(): bool
@@ -347,5 +390,10 @@ class Client extends Model
         return $this->hasMany(EmailLog::class, 'client_id')
             ->where('context', 'like', 'greeting%')
             ->orderByDesc('created_at');
+    }
+
+    public function buyerOffers(): HasMany
+    {
+        return $this->hasMany(BuyerPropertyOffer::class, 'client_id');
     }
 }

@@ -7,6 +7,9 @@ namespace App\Filament\Admin\Resources\CrmPropertyResource\Pages;
 use App\Filament\Admin\Actions\LawyerDocumentAction;
 use App\Filament\Admin\Resources\CrmPropertyResource;
 use App\Filament\Forms\Components\AttachmentsGrid;
+use App\Models\BuyerPropertyOffer;
+use App\Models\Client;
+use App\Services\Buyers\BuyerMatcher;
 use Filament\Actions;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
@@ -33,6 +36,37 @@ class ViewCrmProperty extends ViewRecord
     public function offerSent(): void
     {
         // Atkārtots renderējums - parāda piedāvājuma datumu.
+    }
+
+    public function setBuyerResponse(int $clientId, string $response): void
+    {
+        $property = $this->getRecord();
+
+        if (! $property instanceof \App\Models\CrmProperty) {
+            return;
+        }
+
+        if (! array_key_exists($response, BuyerPropertyOffer::RESPONSES)) {
+            return;
+        }
+
+        $hasMatch = app(BuyerMatcher::class)
+            ->matchesForProperty($property)
+            ->contains(fn (array $match): bool => (int) $match['client']->id === $clientId);
+
+        $existing = $property->buyerOffers()->where('client_id', $clientId)->exists();
+
+        if (! $hasMatch && ! $existing) {
+            return;
+        }
+
+        $offer = BuyerPropertyOffer::query()->firstOrNew([
+            'client_id' => $clientId,
+            'crm_property_id' => $property->id,
+        ]);
+        $offer->response_status = $response;
+        $offer->responded_at = now();
+        $offer->save();
     }
 
     public function getTitle(): string

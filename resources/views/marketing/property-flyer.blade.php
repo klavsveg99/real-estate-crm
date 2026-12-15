@@ -826,7 +826,7 @@
             }
             function waitForImages(node) {
                 return Promise.all(Array.from(node.querySelectorAll('img')).map(function (img) {
-                    if (img.complete && img.naturalWidth > 0) { return Promise.resolve(); }
+                    if (img.complete) { return Promise.resolve(); }
                     return new Promise(function (resolve) { img.onload = img.onerror = resolve; });
                 }));
             }
@@ -857,6 +857,23 @@
                     fitPreview();
                 }
             }
+
+            window.pdcBuildPdfBlob = async function () {
+                await ensureHtml2Pdf();
+                return await withCaptureMode(async function () {
+                    await waitForImages(flyer);
+                    const worker = window.html2pdf().set({
+                        margin: 0,
+                        filename: @json($filename),
+                        image: { type: 'jpeg', quality: 0.95 },
+                        html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false },
+                        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+                        pagebreak: { mode: [] },
+                    }).from(flyer).toPdf();
+                    const pdf = await worker.get('pdf');
+                    return pdf.output('blob');
+                });
+            };
 
             window.pdcDownloadPdf = async function () {
                 const button = document.getElementById('btn-download');

@@ -13,6 +13,7 @@ use App\Models\KnowledgeComment;
 use App\Models\NotificationDismissal;
 use App\Models\User;
 use App\Models\WpformEntry;
+use App\Services\Buyers\BuyerMatcher;
 use App\Support\PhoneFormat;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -44,6 +45,10 @@ class NoticeCenter
 
     public const FORM_KEY_PREFIX = 'wpform:';
 
+    public const BUYER_MATCH_PROPERTY_PREFIX = 'buyer_match_property:';
+
+    public const BUYER_MATCH_CLIENT_PREFIX = 'buyer_match_client:';
+
     /** @return array<int, array<string, mixed>> */
     public function forUser(User $user): array
     {
@@ -63,6 +68,7 @@ class NoticeCenter
             $this->stalePropertyNotices($user, $dismissals),
             $this->formSubmissionNotices($user, $dismissals),
             $this->knowledgeCommentNotices($user, $dismissals),
+            $this->buyerMatchNotices($user, $dismissals),
         ));
     }
 
@@ -319,6 +325,156 @@ class NoticeCenter
         return $comment->knowledge_article_id
             ? 'knowledge_comment:article:'.$comment->knowledge_article_id
             : 'knowledge_comment:category:'.$comment->knowledge_category_id;
+    }
+
+    /**
+     * Pircēju atbilstības paziņojumi. Objekta aģentam viens paziņojums par
+     * īpašumu ar visiem atbilstošajiem pircējiem; pircēja aģentam viens
+     * paziņojums par klientu ar visiem atbilstošajiem objektiem. Ja abus
+     * pārvalda viens pats aģents, pietiek ar objekta paziņojumu.
+     * Nosūtītie/atbildētie piedāvājumi vairs netiek ieteikti.
+     *
+     * @param  Collection<string, NotificationDismissal>  $dismissals
+     * @return array<int, array<string, mixed>>
+     */
+    private function buyerMatchNotices(User $user, Collection $dismissals): array
+    {
+        if ($user->isPhoto() || $user->isStudent()) {
+            return [];
+        }
+
+        $matches = app(BuyerMatcher::class)->unofferedMatches();
+
+        if ($matches === []) {
+            return [];
+        }
+
+        $notices = [];
+
+        $byProperty = collect($matches)->groupBy(fn (array $match): int => (int) $match['property']->id);
+
+        foreach ($byProperty as $propertyId => $group) {
+            /** @var CrmProperty $property */
+            $property = $group->first()['property'];
+
+            if ((int) $property->owner_user_id !== (int) $user->id) {
+                continue;
+            }
+
+            $fingerprint = $this->buyerMatchPropertyFingerprint($property, $group);
+            $key = self::BUYER_MATCH_PROPERTY_PREFIX.$propertyId.':'.$fingerprint;
+
+            if ($dismissals->has($key)) {
+                continue;
+            }
+
+            $buyerLabels = $group->map(function (array $match): string {
+                $label = $match['client']->name;
+
+                if ($match['over_budget_percent'] !== null) {
+                    $label .= ' (+'.rtrim(rtrim(number_format((float) $match['over_budget_percent'], 1, ',', ''), '0'), ',').'% virs budžeta)';
+                }
+
+                return $label;
+            })->values()->all();
+
+            $notices[] = [
+                'key' => $key,
+                'type' => 'Pircēju atbilstība',
+                'type_color' => 'gray',
+                'icon' => 'heroicon-o-user-group',
+                'urgent' => false,
+                'title' => $property->title,
+                'url' => CrmPropertyResource::getUrl('view', ['record' => $property]),
+                'fields' => [
+                    ['label' => 'Pircēji', 'value' => implode(', ', $buyerLabels)],
+                    ['label' => 'Cena', 'value' => $property->price_display],
+                ],
+            ];
+        }
+
+        $byClient = collect($matches)->groupBy(fn (array $match): int => (int) $match['client']->id);
+
+        foreach ($byClient as $clientId => $group) {
+            /** @var Client $client */
+            $client = $group->first()['client'];
+
+            if ((int) $client->owner_user_id !== (int) $user->id) {
+                continue;
+            }
+
+            // Viena un tā paša aģenta abas puses jau parādās objekta paziņojumā.
+            $group = $group->reject(
+                fn (array $match): bool => (int) $match['property']->owner_user_id === (int) $client->owner_user_id,
+            )->values();
+
+            if ($group->isEmpty()) {
+                continue;
+            }
+
+            $fingerprint = $this->buyerMatchClientFingerprint($client, $group);
+            $key = self::BUYER_MATCH_CLIENT_PREFIX.$clientId.':'.$fingerprint;
+
+            if ($dismissals->has($key)) {
+                continue;
+            }
+
+            $propertyLabels = $group->map(function (array $match): string {
+                $label = $match['property']->title;
+
+                if ($match['over_budget_percent'] !== null) {
+                    $label .= ' (+'.rtrim(rtrim(number_format((float) $match['over_budget_percent'], 1, ',', ''), '0'), ',').'% virs budžeta)';
+                }
+
+                return $label;
+            })->values()->all();
+
+            $notices[] = [
+                'key' => $key,
+                'type' => 'Pircēju atbilstība',
+                'type_color' => 'gray',
+                'icon' => 'heroicon-o-user-group',
+                'urgent' => false,
+                'title' => $client->name,
+                'url' => ClientResource::getUrl('view', ['record' => $client]),
+                'fields' => [
+                    ['label' => 'Īpašumi', 'value' => implode(', ', $propertyLabels)],
+                    ['label' => 'Budžets', 'value' => $client->buyer_budget_max ? number_format((float) $client->buyer_budget_max, 0, ',', ' ').' €' : '-'],
+                ],
+            ];
+        }
+
+        return $notices;
+    }
+
+    /** @param  Collection<int, array<string, mixed>>  $group */
+    private function buyerMatchPropertyFingerprint(CrmProperty $property, Collection $group): string
+    {
+        $buyers = $group->map(fn (array $match): string => implode(':', [
+            $match['client']->id,
+            (string) ($match['client']->buyer_budget_max ?? ''),
+            (string) ($match['over_budget_percent'] ?? ''),
+        ]))->sort()->values()->all();
+
+        return md5(json_encode([
+            'price' => (string) $property->price_eur,
+            'buyers' => $buyers,
+        ]));
+    }
+
+    /** @param  Collection<int, array<string, mixed>>  $group */
+    private function buyerMatchClientFingerprint(Client $client, Collection $group): string
+    {
+        $properties = $group->map(fn (array $match): string => implode(':', [
+            $match['property']->id,
+            (string) $match['property']->price_eur,
+            (string) ($match['over_budget_percent'] ?? ''),
+        ]))->sort()->values()->all();
+
+        return md5(json_encode([
+            'budget' => (string) ($client->buyer_budget_max ?? ''),
+            'properties' => $properties,
+        ]));
     }
 
     /**

@@ -52,15 +52,19 @@ class EmailLog extends Model
         return $query->where('context', 'like', 'greeting%');
     }
 
-    /** Visi nosūtītie piedāvājumi (atrastajiem objektiem un īpašumu interesentiem). */
+    /** Visi nosūtītie piedāvājumi (atrastajiem objektiem, interesentiem un pircēju atbilstībām). */
     public function scopeOffers(Builder $query): Builder
     {
-        return $query->whereIn('context', ['scraped_offer', 'property_offer']);
+        return $query->whereIn('context', ['scraped_offer', 'property_offer', 'buyer_offer']);
     }
 
     public static function offerTypeLabel(?string $context): string
     {
-        return $context === 'scraped_offer' ? 'Atrastais objekts' : 'Īpašuma interesents';
+        return match ($context) {
+            'scraped_offer' => 'Atrastais objekts',
+            'buyer_offer' => 'Potenciālais pircējs',
+            default => 'Īpašuma interesents',
+        };
     }
 
     public static function lastScrapedOffer(int $listingId): ?self

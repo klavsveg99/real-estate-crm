@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Ai;
 
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -109,34 +110,50 @@ class DescriptionGenerator
         $model = (string) config('services.gemini.model', 'gemini-3.5-flash');
         $key = (string) config('services.gemini.key');
 
-        $response = Http::timeout(90)
-            ->retry([1000, 2000, 4000], function ($exception) {
-                return $exception instanceof RequestException
-                    && $exception->response
-                    && $exception->response->status() === 429;
-            })
-            ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$key}", [
-                'contents' => [
-                    ['parts' => [['text' => $prompt]]],
-                ],
-                'generationConfig' => [
-                    'temperature' => 0.7,
-                    'responseMimeType' => 'application/json',
-                    // "Thinking" (domu) žetoni rēķinās kopā ar atbildes tekstiem
-                    // maxOutputTokens limitā - ar zemu limitu strukturēti
-                    // WEB+ss.com teksti tika nogriezti vidū un JSON nebija
-                    // derīgs. Modelis atbalsta līdz 65536.
-                    'maxOutputTokens' => (int) config('services.gemini.max_output_tokens', 65536),
-                ],
+        try {
+            $response = Http::timeout(90)
+                ->retry(
+                    [1000, 2000],
+                    fn ($exception): bool => $exception instanceof RequestException
+                        && $exception->response
+                        && in_array($exception->response->status(), [429, 503], true),
+                    throw: false,
+                )
+                ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$key}", [
+                    'contents' => [
+                        ['parts' => [['text' => $prompt]]],
+                    ],
+                    'generationConfig' => [
+                        'temperature' => 0.7,
+                        'responseMimeType' => 'application/json',
+                        // "Thinking" (domu) žetoni rēķinās kopā ar atbildes tekstiem
+                        // maxOutputTokens limitā - ar zemu limitu strukturēti
+                        // WEB+ss.com teksti tika nogriezti vidū un JSON nebija
+                        // derīgs. Modelis atbalsta līdz 65536.
+                        'maxOutputTokens' => (int) config('services.gemini.max_output_tokens', 65536),
+                    ],
+                ]);
+        } catch (ConnectionException $e) {
+            Log::warning('AI request connection failed', [
+                'provider' => 'gemini',
+                'exception' => $e->getMessage(),
             ]);
+            throw new RuntimeException('AI pakalpojums nav sasniedzams. Pārbaudiet savienojumu un mēģiniet vēlreiz.');
+        }
 
         if ($response->failed()) {
-            throw new RuntimeException('Gemini API kļūda: HTTP '.$response->status());
+            $this->logProviderFailure('gemini', $response->status(), $response->body());
+            throw new RuntimeException($this->friendlyHttpError($response->status()));
         }
 
         $text = $response->json('candidates.0.content.parts.0.text');
         if (! is_string($text) || $text === '') {
-            throw new RuntimeException('Gemini atgrieza tukšu atbildi.');
+            Log::warning('AI empty response', [
+                'provider' => 'gemini',
+                'status' => $response->status(),
+                'body' => mb_substr($response->body(), 0, 500),
+            ]);
+            throw new RuntimeException('AI pakalpojums atgrieza tukšu atbildi. Mēģiniet vēlreiz.');
         }
 
         return $this->decodeJson($text);
@@ -147,32 +164,67 @@ class DescriptionGenerator
         $model = (string) config('services.openai.model', 'gpt-4o-mini');
         $key = (string) config('services.openai.key');
 
-        $response = Http::withToken($key)
-            ->timeout(90)
-            ->retry([1000, 2000, 4000], function ($exception) {
-                return $exception instanceof RequestException
-                    && $exception->response
-                    && $exception->response->status() === 429;
-            })
-            ->post('https://api.openai.com/v1/chat/completions', [
-                'model' => $model,
-                'temperature' => 0.7,
-                'response_format' => ['type' => 'json_object'],
-                'messages' => [
-                    ['role' => 'user', 'content' => $prompt],
-                ],
+        try {
+            $response = Http::withToken($key)
+                ->timeout(90)
+                ->retry(
+                    [1000, 2000],
+                    fn ($exception): bool => $exception instanceof RequestException
+                        && $exception->response
+                        && in_array($exception->response->status(), [429, 503], true),
+                    throw: false,
+                )
+                ->post('https://api.openai.com/v1/chat/completions', [
+                    'model' => $model,
+                    'temperature' => 0.7,
+                    'response_format' => ['type' => 'json_object'],
+                    'messages' => [
+                        ['role' => 'user', 'content' => $prompt],
+                    ],
+                ]);
+        } catch (ConnectionException $e) {
+            Log::warning('AI request connection failed', [
+                'provider' => 'openai',
+                'exception' => $e->getMessage(),
             ]);
+            throw new RuntimeException('AI pakalpojums nav sasniedzams. Pārbaudiet savienojumu un mēģiniet vēlreiz.');
+        }
 
         if ($response->failed()) {
-            throw new RuntimeException('OpenAI API kļūda: HTTP '.$response->status());
+            $this->logProviderFailure('openai', $response->status(), $response->body());
+            throw new RuntimeException($this->friendlyHttpError($response->status()));
         }
 
         $text = $response->json('choices.0.message.content');
         if (! is_string($text) || $text === '') {
-            throw new RuntimeException('OpenAI atgrieza tukšu atbildi.');
+            Log::warning('AI empty response', [
+                'provider' => 'openai',
+                'status' => $response->status(),
+                'body' => mb_substr($response->body(), 0, 500),
+            ]);
+            throw new RuntimeException('AI pakalpojums atgrieza tukšu atbildi. Mēģiniet vēlreiz.');
         }
 
         return $this->decodeJson($text);
+    }
+
+    private function logProviderFailure(string $provider, int $status, string $body): void
+    {
+        Log::warning('AI request failed', [
+            'provider' => $provider,
+            'status' => $status,
+            'body' => mb_substr($body, 0, 800),
+        ]);
+    }
+
+    private function friendlyHttpError(int $status): string
+    {
+        return match ($status) {
+            429 => 'AI pakalpojums ir sasniedzis pieprasījumu limitu. Mēģiniet vēlreiz pēc brīža.',
+            500, 502, 503, 504 => 'AI pakalpojums šobrīd ir īslaicīgi noslogots (HTTP '.$status.'). Mēģiniet vēlreiz pēc brīža.',
+            401, 403 => 'AI pakalpojuma atslēga nav derīga (HTTP '.$status.'). Sazinieties ar administratoru.',
+            default => 'AI pakalpojums atgrieza kļūdu (HTTP '.$status.'). Mēģiniet vēlreiz.',
+        };
     }
 
     private function decodeJson(string $text): array
@@ -184,7 +236,15 @@ class DescriptionGenerator
             $text = trim($text);
         }
 
-        $decoded = json_decode($text, true);
+        $decoded = json_decode($text, true, 512, JSON_INVALID_UTF8_SUBSTITUTE);
+
+        if (! is_array($decoded)) {
+            // Gemini sometimes returns raw newlines/control characters inside
+            // JSON string values, which strict json_decode rejects. Escape
+            // them inside string literals and retry before falling back.
+            $repaired = $this->escapeControlCharsInJsonStrings($text);
+            $decoded = json_decode($repaired, true, 512, JSON_INVALID_UTF8_SUBSTITUTE);
+        }
 
         if (! is_array($decoded)) {
             // Models may prepend a sentence or append text around the JSON
@@ -192,7 +252,8 @@ class DescriptionGenerator
             $start = mb_strpos($text, '{');
             $end = mb_strrpos($text, '}');
             if ($start !== false && $end !== false && $end > $start) {
-                $decoded = json_decode(mb_substr($text, $start, $end - $start + 1), true);
+                $candidate = $this->escapeControlCharsInJsonStrings(mb_substr($text, $start, $end - $start + 1));
+                $decoded = json_decode($candidate, true, 512, JSON_INVALID_UTF8_SUBSTITUTE);
             }
         }
 
@@ -206,6 +267,66 @@ class DescriptionGenerator
         }
 
         return $decoded;
+    }
+
+    /** Escape raw control characters that appear inside JSON string values. */
+    private function escapeControlCharsInJsonStrings(string $text): string
+    {
+        $out = '';
+        $inString = false;
+        $escaped = false;
+        $length = strlen($text);
+
+        for ($i = 0; $i < $length; $i++) {
+            $char = $text[$i];
+
+            if ($inString) {
+                if ($escaped) {
+                    $out .= $char;
+                    $escaped = false;
+
+                    continue;
+                }
+
+                if ($char === '\\') {
+                    $out .= $char;
+                    $escaped = true;
+
+                    continue;
+                }
+
+                if ($char === '"') {
+                    $inString = false;
+                    $out .= $char;
+
+                    continue;
+                }
+
+                $ord = ord($char);
+                if ($ord < 0x20) {
+                    $out .= match ($char) {
+                        "\n" => '\\n',
+                        "\r" => '\\r',
+                        "\t" => '\\t',
+                        default => sprintf('\\u%04x', $ord),
+                    };
+
+                    continue;
+                }
+
+                $out .= $char;
+
+                continue;
+            }
+
+            if ($char === '"') {
+                $inString = true;
+            }
+
+            $out .= $char;
+        }
+
+        return $out;
     }
 
     private function buildPrompt(array $context, array $notes, string $mode, ?string $currentDescription): string

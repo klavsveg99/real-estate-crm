@@ -1,1 +1,1 @@
-<span class="pdc-version" title="Pārdod Laimīgs CRM versija 2.2">v2.2</span>
+<span class="pdc-version" title="Priecīgus Ziemassvētkus visiem Pārdod Laimīgs komandā!">🎅 🎄 v2.2</span>

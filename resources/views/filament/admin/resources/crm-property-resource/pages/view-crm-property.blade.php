@@ -383,6 +383,143 @@
         @endif
     </x-filament::section>
 
+    @if (! auth()->user()?->isPhoto() && $record->status === 'published')
+        @php
+            $buyerMatches = app(\App\Services\Buyers\BuyerMatcher::class)->matchesForProperty($record);
+            $buyerOfferMap = $record->buyerOffers()->get()->keyBy('client_id');
+            $propertySlug = $record->slug ?? $record->getKey();
+            $buyerBodyHtml = '<p>Sveiki,</p>'
+                .'<p>piedāvājam Jums atbilstošu īpašumu: <a href="'.e($record->public_url).'">'.e($record->title).'</a></p>'
+                .'<p><strong>'.e($record->price_display).'</strong>'.($record->city ? ' · '.e($record->city) : '').'</p>'
+                .'<p>Vairāk informācijas: <a href="'.e($record->public_url).'">'.e($record->public_url).'</a></p>'
+                .'<p>Ja interesē, lūdzu, atbildiet uz šo e-pastu vai sazinieties ar mums.</p>'
+                .'<p>Ar cieņu,<br>Pārdod Laimīgs</p>';
+            $buyerOfferBase = [
+                'url' => route('properties.offers.send', ['propertySlug' => $propertySlug]),
+                'subject' => 'Piedāvājums: '.$record->title,
+                'body' => $buyerBodyHtml,
+                'uploadUrl' => route('properties.attachments.upload', ['propertySlug' => $propertySlug]),
+                'marketingUrl' => route('properties.marketing', ['propertySlug' => $propertySlug]).'?embed=1',
+                'pdfFilename' => ($record->slug ?: 'ipasums').'-piedavajums.pdf',
+            ];
+            $allBuyerItems = $buyerMatches->map(fn (array $match): array => [
+                'id' => $match['client']->id,
+                'label' => $match['client']->name,
+                'email' => (string) ($match['client']->email ?? ''),
+                'readonly' => false,
+            ])->filter(fn (array $item): bool => $item['email'] !== '')->values()->all();
+        @endphp
+        <x-filament::section heading="Potenciālie pircēji">
+            @if ($allBuyerItems !== [])
+                <x-slot:afterHeader>
+                    <button
+                        type="button"
+                        data-offer-detail="{{ json_encode($buyerOfferBase + ['title' => 'Nosūtīt piedāvājumu potenciālajiem pircējiem', 'items' => $allBuyerItems], JSON_UNESCAPED_UNICODE) }}"
+                        x-on:click='window.dispatchEvent(new CustomEvent("pdc-open-offer-email", { detail: JSON.parse($el.dataset.offerDetail) }))'
+                        class="fi-btn fi-size-sm fi-color fi-color-primary"
+                        style="cursor: pointer; display: inline-flex; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 0.35rem; white-space: nowrap;"
+                    >
+                        <svg style="width: 1rem; height: 1rem;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5"/>
+                        </svg>
+                        <span>Nosūtīt piedāvājumu</span>
+                    </button>
+                </x-slot:afterHeader>
+            @endif
+
+            @if ($buyerMatches->isEmpty())
+                <div class="pdc-empty-state">
+                    <div class="pdc-empty-state-inner">
+                        <i class="fa-solid fa-user-group" aria-hidden="true"></i>
+                        <span>Nav atbilstošu pircēju.</span>
+                    </div>
+                </div>
+            @else
+                <div style="display: flex; flex-direction: column; gap: 0.6rem;">
+                    @foreach ($buyerMatches as $match)
+                        @php
+                            /** @var \App\Models\Client $buyer */
+                            $buyer = $match['client'];
+                            $offer = $match['offer'];
+                            $over = $match['over_budget_percent'];
+                            $canViewBuyer = (auth()->user()?->can('manage') ?? false) || (int) $buyer->owner_user_id === (int) auth()->id();
+                            $buyerDetail = $buyerOfferBase + [
+                                'title' => 'Nosūtīt piedāvājumu: '.$buyer->name,
+                                'items' => [[
+                                    'id' => $buyer->id,
+                                    'label' => $buyer->name,
+                                    'email' => (string) ($buyer->email ?? ''),
+                                    'readonly' => false,
+                                ]],
+                            ];
+                        @endphp
+                        <div style="border: 1px solid #e5e7eb; border-radius: 0.75rem; padding: 0.85rem 0.95rem; background: #fff;">
+                            <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.65rem;">
+                                <div style="min-width: 0;">
+                                    @if ($canViewBuyer)
+                                        <a href="{{ \App\Filament\Admin\Resources\ClientResource::getUrl('view', ['record' => $buyer]) }}" style="font-size: 0.9rem; font-weight: 700; color: inherit; text-decoration: none;">
+                                            {{ $buyer->name }}
+                                        </a>
+                                    @else
+                                        <span style="font-size: 0.9rem; font-weight: 700;">{{ $buyer->name }}</span>
+                                    @endif
+                                    <div style="margin-top: 0.25rem; display: flex; flex-wrap: wrap; gap: 0.35rem 0.85rem; font-size: 0.78rem; color: #4b5563;">
+                                        @if ($buyer->phone)
+                                            <a href="tel:{{ preg_replace('/\s+/', '', $buyer->phone) }}" style="color: inherit;">{{ \App\Support\PhoneFormat::display($buyer->phone) }}</a>
+                                        @endif
+                                        @if ($buyer->email)
+                                            <a href="mailto:{{ $buyer->email }}" style="color: inherit;">{{ $buyer->email }}</a>
+                                        @endif
+                                        @if ($buyer->buyer_budget_max)
+                                            <span>Budžets līdz {{ number_format((float) $buyer->buyer_budget_max, 0, ',', ' ') }} €</span>
+                                        @endif
+                                        @if ($buyer->owner)
+                                            <span>Aģents: {{ $buyer->owner->name }}</span>
+                                        @endif
+                                    </div>
+                                    @if ($over !== null)
+                                        <div style="margin-top: 0.4rem;">
+                                            <x-filament::badge color="warning">+{{ rtrim(rtrim(number_format((float) $over, 1, ',', ''), '0'), ',') }}% virs budžeta</x-filament::badge>
+                                        </div>
+                                    @endif
+                                    @if ($offer?->sent_at)
+                                        <div style="margin-top: 0.35rem; font-size: 0.75rem; color: #285854;">
+                                            Nosūtīts {{ $offer->sent_at->format('d.m.Y H:i') }}@if ($offer->sent_count > 1) ({{ $offer->sent_count }}×)@endif
+                                            @if ($offer?->response_label)
+                                                · Atbilde: {{ $offer->response_label }}
+                                            @endif
+                                        </div>
+                                    @endif
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap;">
+                                    @if ($buyer->email)
+                                        <button
+                                            type="button"
+                                            data-offer-detail="{{ json_encode($buyerDetail, JSON_UNESCAPED_UNICODE) }}"
+                                            x-on:click='window.dispatchEvent(new CustomEvent("pdc-open-offer-email", { detail: JSON.parse($el.dataset.offerDetail) }))'
+                                            style="display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.7rem; border-radius: 0.5rem; border: 1px solid #285854; background: #285854; color: #fff; cursor: pointer; font-size: 0.78rem; font-weight: 600; white-space: nowrap;"
+                                        >
+                                            Nosūtīt pircējam
+                                        </button>
+                                    @endif
+                                    <select
+                                        wire:change="setBuyerResponse({{ $buyer->id }}, $event.target.value)"
+                                        style="border: 1px solid #d1d9d7; border-radius: 0.5rem; padding: 0.38rem 0.5rem; font-size: 0.78rem; background: #fff; color: #374151;"
+                                    >
+                                        <option value="" @selected(! $offer?->response_status)>Atbilde</option>
+                                        @foreach (\App\Models\BuyerPropertyOffer::RESPONSES as $value => $label)
+                                            <option value="{{ $value }}" @selected($offer?->response_status === $value)>{{ $label }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+        </x-filament::section>
+    @endif
+
     @if ($record->lawyerRequests->isNotEmpty())
         <x-filament::section heading="Jurista pieprasījumi">
             <div class="flex flex-col gap-3">

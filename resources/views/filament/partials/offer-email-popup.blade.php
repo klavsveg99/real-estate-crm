@@ -17,6 +17,11 @@
         defaultSubject: @js($offerSettings['subject']),
         defaultBody: @js($offerSettings['body']),
         items: [],
+        uploadUrl: '',
+        marketingUrl: '',
+        pdfFilename: 'ipasums-piedavajums.pdf',
+        attachments: [],
+        pdfGenerating: false,
         init() {},
         openWith(detail) {
             if (! detail) return;
@@ -24,6 +29,11 @@
             this.url = detail.url || '';
             this.subject = detail.subject || this.defaultSubject;
             this.error = '';
+            this.uploadUrl = detail.uploadUrl || '';
+            this.marketingUrl = detail.marketingUrl || '';
+            this.pdfFilename = detail.pdfFilename || 'ipasums-piedavajums.pdf';
+            this.attachments = [];
+            this.pdfGenerating = false;
             this.items = (detail.items || []).map((item) => ({
                 id: item.id,
                 label: item.label || '',
@@ -44,6 +54,62 @@
             if (this.sending) return;
             this.open = false;
             document.body.style.overflow = '';
+        },
+        removeAttachment(id) {
+            this.attachments = this.attachments.filter((item) => item.id !== id);
+        },
+        async attachPdf() {
+            if (this.pdfGenerating || ! this.marketingUrl || ! this.uploadUrl) return;
+            this.pdfGenerating = true;
+            this.error = '';
+            let iframe = null;
+            try {
+                iframe = document.createElement('iframe');
+                iframe.style.cssText = 'position:fixed;left:-10000px;top:0;width:900px;height:1200px;visibility:hidden;';
+                iframe.src = this.marketingUrl;
+                document.body.appendChild(iframe);
+                await new Promise((resolve, reject) => {
+                    const timer = setTimeout(() => reject(new Error('PDF lapa netika ielādēta.')), 45000);
+                    iframe.onload = () => { clearTimeout(timer); resolve(); };
+                    iframe.onerror = () => { clearTimeout(timer); reject(new Error('PDF lapa netika ielādēta.')); };
+                });
+                const win = iframe.contentWindow;
+                for (let i = 0; i < 150 && typeof win?.pdcBuildPdfBlob !== 'function'; i++) {
+                    await new Promise((resolve) => setTimeout(resolve, 100));
+                }
+                if (typeof win?.pdcBuildPdfBlob !== 'function') {
+                    throw new Error('PDF ģenerators nav pieejams.');
+                }
+                const blob = await win.pdcBuildPdfBlob();
+                const formData = new FormData();
+                formData.append('file', new File([blob], this.pdfFilename, { type: 'application/pdf' }));
+                const token = document.querySelector('meta[name=csrf-token]')?.content;
+                const resp = await fetch(this.uploadUrl, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': token,
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    body: formData,
+                });
+                const data = await resp.json().catch(() => ({}));
+                if (! resp.ok || ! data.id) {
+                    throw new Error(data.message || 'Neizdevās pievienot PDF.');
+                }
+                if (! this.attachments.some((item) => item.id === data.id)) {
+                    this.attachments.push({
+                        id: data.id,
+                        name: data.name || this.pdfFilename,
+                        size: data.size || 0,
+                    });
+                }
+            } catch (e) {
+                this.error = 'PDF neizdevās pievienot: ' + (e.message || 'nezināma kļūda');
+            } finally {
+                if (iframe) iframe.remove();
+                this.pdfGenerating = false;
+            }
         },
         execCmd(cmd, value) {
             this.$refs.editor && this.$refs.editor.focus();
@@ -84,6 +150,7 @@
                         items: selected.map((item) => ({ id: item.id, email: item.email })),
                         subject: this.subject,
                         body: this.$refs.editor ? this.$refs.editor.innerHTML : '',
+                        attachments: this.attachments.map((item) => item.id),
                     }),
                 });
                 const data = await resp.json().catch(() => ({}));
@@ -93,6 +160,7 @@
                 }
 
                 this.open = false;
+                this.attachments = [];
                 document.body.style.overflow = '';
                 if (window.Livewire && window.Livewire.dispatch) {
                     window.Livewire.dispatch('pdc-offer-sent');
@@ -141,6 +209,24 @@
                                     <span style="flex: 1; min-width: 0; font-size: 0.82rem; font-weight: 600; color: #111827; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" x-text="item.label"></span>
                                     <input type="email" x-model="item.email" :readonly="item.readonly" placeholder="e-pasts" style="flex: 1; min-width: 10rem; border: 1px solid #e5e7eb; border-radius: 0.35rem; padding: 0.3rem 0.45rem; font-size: 0.8rem; background: #fff; color: #111827;" />
                                 </label>
+                            </template>
+                        </div>
+                    </div>
+
+                    <div x-show="uploadUrl" x-cloak style="display: flex; flex-direction: column; gap: 0.4rem;">
+                        <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                            <span style="font-size: 0.8rem; font-weight: 600; color: #374151;">Pielikums</span>
+                            <button type="button" x-on:click="attachPdf()" :disabled="pdfGenerating"
+                                style="display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.6rem; border-radius: 0.45rem; border: 1px solid #d1d9d7; background: #fff; color: #374151; cursor: pointer; font-size: 0.78rem; font-weight: 600; opacity: pdfGenerating ? 0.65 : 1;">
+                                <span x-text="pdfGenerating ? 'Ģenerē PDF...' : 'Ģenerēt un pievienot PDF'"></span>
+                            </button>
+                        </div>
+                        <div style="display: flex; flex-wrap: wrap; gap: 0.35rem;">
+                            <template x-for="attachment in attachments" :key="attachment.id">
+                                <span style="display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.5rem; border-radius: 0.4rem; background: #f1f6f5; border: 1px solid #bfd6d3; color: #285854; font-size: 0.76rem; font-weight: 600;">
+                                    <span x-text="attachment.name"></span>
+                                    <button type="button" x-on:click="removeAttachment(attachment.id)" title="Noņemt" style="border: 0; background: transparent; color: inherit; cursor: pointer; padding: 0; line-height: 1;">×</button>
+                                </span>
                             </template>
                         </div>
                     </div>
