@@ -174,6 +174,28 @@
                 button.addEventListener('click', hide);
             });
 
+            // Livewire pārvirza uz /login, ja tā pieprasījums saņem
+            // autentifikācijas novirzīšanu vai 401/419. Kad sesija ir beigusies,
+            // pārtveram šādu atbildi un parādām paziņojumu, nevis ļaujam lapai
+            // automātiski aiziet uz pieslēgšanās lapu.
+            const originalFetch = window.fetch.bind(window);
+
+            window.fetch = function (input, init) {
+                return originalFetch(input, init).then((response) => {
+                    const status = response?.status;
+                    const redirectedToLogin = !! response?.redirected
+                        && /\/login(?:$|[?#])/.test(response.url || '');
+
+                    if (status === 401 || status === 419 || redirectedToLogin) {
+                        show();
+
+                        return new Promise(() => {});
+                    }
+
+                    return response;
+                });
+            };
+
             async function checkAuth() {
                 if (checking || shown) {
                     return;
@@ -182,7 +204,7 @@
                 checking = true;
 
                 try {
-                    const response = await fetch(statusUrl, {
+                    const response = await originalFetch(statusUrl, {
                         headers: {
                             'Accept': 'application/json',
                             'X-Requested-With': 'XMLHttpRequest',
