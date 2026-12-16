@@ -17,7 +17,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['name', 'email', 'password', 'role', 'calendar_token', 'slug', 'phone', 'position', 'description', 'avatar_path', 'facebook_url', 'instagram_url', 'linkedin_url', 'website_url', 'office_address', 'email_signature', 'client_email_subject', 'client_email_body', 'signature_intro_seen_at'])]
+#[Fillable(['name', 'email', 'password', 'role', 'calendar_token', 'slug', 'phone', 'position', 'description', 'avatar_path', 'facebook_url', 'instagram_url', 'linkedin_url', 'website_url', 'office_address', 'email_signature', 'client_email_subject', 'client_email_body', 'buyer_match_tolerance_percent', 'signature_intro_seen_at'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser
 {
@@ -98,6 +98,18 @@ class User extends Authenticatable implements FilamentUser
     public function isAdmin(): bool
     {
         return ($this->role ?? null) === 'admin';
+    }
+
+    /** Cik % virs pircēja budžeta šis lietotājs uzskata par atbilstošu. */
+    public function buyerMatchTolerancePercent(): float
+    {
+        $value = $this->buyer_match_tolerance_percent;
+
+        if (! is_numeric($value)) {
+            return 10.0;
+        }
+
+        return max(0.0, min(100.0, (float) $value));
     }
 
     /**

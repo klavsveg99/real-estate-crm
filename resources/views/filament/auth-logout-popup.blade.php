@@ -108,18 +108,6 @@
                     <div class="pdc-feature-popup-kicker">Sesija</div>
                     <h2 class="pdc-feature-popup-title" id="pdc-auth-logout-title">Jūs esat izrakstīts</h2>
                 </div>
-
-                <button
-                    type="button"
-                    class="pdc-feature-popup-close"
-                    aria-label="Aizvērt"
-                    title="Aizvērt"
-                    data-pdc-auth-logout-close
-                >
-                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                    </svg>
-                </button>
             </div>
 
             <div class="pdc-feature-popup-body">
@@ -128,11 +116,7 @@
 
             <div class="pdc-feature-popup-foot">
                 <x-filament::button tag="a" :href="url('/login')">
-                    Pierakstīties
-                </x-filament::button>
-
-                <x-filament::button color="gray" data-pdc-auth-logout-close type="button">
-                    Aizvērt
+                    Beigt sesiju
                 </x-filament::button>
             </div>
         </div>
@@ -160,19 +144,6 @@
                 popup.hidden = false;
                 document.body.classList.add('pdc-feature-popup-lock');
             }
-
-            function hide() {
-                if (! popup) {
-                    return;
-                }
-
-                popup.hidden = true;
-                document.body.classList.remove('pdc-feature-popup-lock');
-            }
-
-            popup?.querySelectorAll('[data-pdc-auth-logout-close]').forEach((button) => {
-                button.addEventListener('click', hide);
-            });
 
             // Livewire pārvirza uz /login, ja tā pieprasījums saņem
             // autentifikācijas novirzīšanu vai 401/419. Kad sesija ir beigusies,

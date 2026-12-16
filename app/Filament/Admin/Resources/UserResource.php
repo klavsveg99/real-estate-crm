@@ -67,6 +67,17 @@ class UserResource extends Resource
                     ->dehydrateStateUsing(fn ($state) => $state === 'agent' ? 'aģents' : $state),
             ])->columns(2),
 
+            Section::make('Pircēju atbilstība')->schema([
+                Forms\Components\TextInput::make('buyer_match_tolerance_percent')
+                    ->label('Cenas pielaide virs budžeta (%)')
+                    ->numeric()
+                    ->minValue(0)
+                    ->maxValue(100)
+                    ->suffix('%')
+                    ->default(10)
+                    ->required(),
+            ]),
+
             Section::make('Parole')->schema([
                 Forms\Components\TextInput::make('password')
                     ->label('Parole')

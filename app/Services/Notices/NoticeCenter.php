@@ -343,7 +343,7 @@ class NoticeCenter
             return [];
         }
 
-        $matches = app(BuyerMatcher::class)->unofferedMatches();
+        $matches = app(BuyerMatcher::class)->unofferedMatches($user);
 
         if ($matches === []) {
             return [];

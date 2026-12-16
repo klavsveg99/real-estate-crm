@@ -47,22 +47,7 @@ class EmailSetting extends Model
             'properties' => [
                 'frontend_sort' => 'featured_sort_order',
             ],
-            'buyers' => [
-                'match_tolerance_percent' => 10,
-            ],
         ];
-    }
-
-    /** Cik % virs pircēja budžeta objekts vēl tiek uzskatīts par atbilstošu. */
-    public static function buyerMatchTolerancePercent(): float
-    {
-        $value = self::current()->data['buyers']['match_tolerance_percent'] ?? 10;
-
-        if (! is_numeric($value)) {
-            return 10.0;
-        }
-
-        return max(0.0, min(100.0, (float) $value));
     }
 
     /**

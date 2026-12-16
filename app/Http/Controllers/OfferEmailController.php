@@ -150,7 +150,7 @@ class OfferEmailController extends Controller
 
         foreach ($clients as $client) {
             $isInterested = in_array((int) $client->id, $interestedIds, true);
-            $match = $isInterested ? null : $matcher->matchResult($client, $property);
+            $match = $isInterested ? null : $matcher->matchResult($client, $property, $user);
 
             if (! $isInterested && $match === null) {
                 continue;

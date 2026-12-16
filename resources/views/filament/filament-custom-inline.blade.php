@@ -2307,6 +2307,16 @@ html.dark .pdc-client-contact { color: #9ca3af !important; }
     user-select: none;
 }
 
+.pdc-version-icons {
+    display: inline-block;
+    opacity: 0.6;
+    transition: opacity 0.15s ease;
+}
+
+.pdc-version:hover .pdc-version-icons {
+    opacity: 1;
+}
+
 /* ── Top 5 aģenti - compact leaderboard cards on mobile ──────────
    Filament's stacked layout turns this six-column table into a long
    label/value list (the label repeated on every agent). Reflow each

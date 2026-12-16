@@ -72,7 +72,7 @@ class MyProfile extends Page
     {
         $user = $this->getUser();
 
-        $this->form->fill(collect(['name', 'email', 'avatar_path', 'phone', 'position', 'description', 'facebook_url', 'instagram_url', 'linkedin_url', 'website_url', 'office_address', 'email_signature'])
+        $this->form->fill(collect(['name', 'email', 'avatar_path', 'phone', 'position', 'description', 'facebook_url', 'instagram_url', 'linkedin_url', 'website_url', 'office_address', 'email_signature', 'buyer_match_tolerance_percent'])
             ->mapWithKeys(fn (string $key): array => [$key => $user->{$key}])
             ->all());
     }
@@ -99,6 +99,17 @@ class MyProfile extends Page
                     TextInput::make('email')->label('E-pasts')->email()->required()->maxLength(255)
                         ->unique(table: User::class, ignoreRecord: true),
                 ])->columns(2),
+
+                Section::make('Pircēju atbilstība')->schema([
+                    TextInput::make('buyer_match_tolerance_percent')
+                        ->label('Cenas pielaide virs budžeta (%)')
+                        ->numeric()
+                        ->minValue(0)
+                        ->maxValue(100)
+                        ->suffix('%')
+                        ->default(10)
+                        ->required(),
+                ]),
 
                 Section::make('Parole')->schema([
                     TextInput::make('password')
@@ -170,6 +181,7 @@ class MyProfile extends Page
             'name', 'email', 'avatar_path', 'phone', 'position',
             'description', 'facebook_url', 'instagram_url', 'linkedin_url',
             'website_url', 'office_address', 'email_signature',
+            'buyer_match_tolerance_percent',
         ]));
 
         Notification::make()

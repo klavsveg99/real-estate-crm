@@ -7,7 +7,7 @@ namespace App\Services\Buyers;
 use App\Models\BuyerPropertyOffer;
 use App\Models\Client;
 use App\Models\CrmProperty;
-use App\Models\EmailSetting;
+use App\Models\User;
 use Illuminate\Support\Collection;
 
 /**
@@ -21,15 +21,17 @@ class BuyerMatcher
 {
     private const LAND_CATEGORIES = ['Zeme', 'Mežs', 'Lauksaimniecības zeme', 'Attīstības objekts'];
 
-    public function tolerancePercent(): float
+    public function tolerancePercent(?User $user = null): float
     {
-        return EmailSetting::buyerMatchTolerancePercent();
+        $user ??= auth()->user();
+
+        return $user instanceof User ? $user->buyerMatchTolerancePercent() : 10.0;
     }
 
     /**
      * @return array{over_budget_percent: float|null}|null
      */
-    public function matchResult(Client $client, CrmProperty $property): ?array
+    public function matchResult(Client $client, CrmProperty $property, ?User $user = null): ?array
     {
         if ($client->trashed() || ! $client->isActiveBuyer()) {
             return null;
@@ -93,7 +95,7 @@ class BuyerMatcher
             }
 
             if ($budgetMax > 0) {
-                $limit = $budgetMax * (1 + $this->tolerancePercent() / 100);
+                $limit = $budgetMax * (1 + $this->tolerancePercent($user) / 100);
 
                 if ($price > $limit + 0.005) {
                     return null;
@@ -111,7 +113,7 @@ class BuyerMatcher
     /**
      * @return Collection<int, array{property: CrmProperty, over_budget_percent: float|null, offer: BuyerPropertyOffer|null}>
      */
-    public function matchesForClient(Client $client, bool $includeOffered = true): Collection
+    public function matchesForClient(Client $client, bool $includeOffered = true, ?User $user = null): Collection
     {
         if (! $client->isActiveBuyer()) {
             return collect();
@@ -126,8 +128,8 @@ class BuyerMatcher
             ->orderBy('sort_order')
             ->orderByDesc('id')
             ->get()
-            ->map(function (CrmProperty $property) use ($client, $offers): ?array {
-                $result = $this->matchResult($client, $property);
+            ->map(function (CrmProperty $property) use ($client, $offers, $user): ?array {
+                $result = $this->matchResult($client, $property, $user);
 
                 if ($result === null) {
                     return null;
@@ -150,7 +152,7 @@ class BuyerMatcher
     /**
      * @return Collection<int, array{client: Client, over_budget_percent: float|null, offer: BuyerPropertyOffer|null}>
      */
-    public function matchesForProperty(CrmProperty $property): Collection
+    public function matchesForProperty(CrmProperty $property, ?User $user = null): Collection
     {
         if ($property->status !== 'published') {
             return collect();
@@ -163,8 +165,8 @@ class BuyerMatcher
             ->with(['owner', 'attachments'])
             ->orderBy('name')
             ->get()
-            ->map(function (Client $client) use ($property, $offers): ?array {
-                $result = $this->matchResult($client, $property);
+            ->map(function (Client $client) use ($property, $offers, $user): ?array {
+                $result = $this->matchResult($client, $property, $user);
 
                 if ($result === null) {
                     return null;
@@ -186,7 +188,7 @@ class BuyerMatcher
      *
      * @return array<int, array{client: Client, property: CrmProperty, over_budget_percent: float|null}>
      */
-    public function unofferedMatches(): array
+    public function unofferedMatches(?User $user = null): array
     {
         $sentKeys = BuyerPropertyOffer::query()
             ->where(function ($query): void {
@@ -219,7 +221,7 @@ class BuyerMatcher
                     continue;
                 }
 
-                $result = $this->matchResult($client, $property);
+                $result = $this->matchResult($client, $property, $user);
 
                 if ($result === null) {
                     continue;
