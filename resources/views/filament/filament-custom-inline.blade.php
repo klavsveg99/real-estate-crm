@@ -963,6 +963,15 @@ input[type="checkbox"][checked] {
     border-color: #27303a !important;
 }
 
+/* Faint light-mode-only separators on modal header and start-aligned footer. */
+html:not(.dark) .fi-modal-header {
+    border-bottom: 1px solid #e5e7eb !important;
+}
+
+html:not(.dark) .fi-modal-footer.fi-align-start {
+    border-top: 1px solid #e5e7eb !important;
+}
+
 /* Filament gives the non-sticky modal footer bottom padding only. On phones
    the buttons then start exactly at the footer's top edge and look pasted to
    the content above, especially in dark mode. Add a real top inset. */

@@ -32,6 +32,10 @@ class ListClients extends ListRecords
         $isActive = fn (Builder $query): Builder => $query->where(
             fn (Builder $q) => $q->whereNull('status')->orWhere('status', 'active'),
         );
+        $hasBoughtProperty = fn (Builder $query): Builder => $query->whereHas(
+            'crmProperties',
+            fn (Builder $q): Builder => $q->where('client_crm_properties.relation', 'buyer'),
+        );
 
         return [
             'active' => Tab::make('Aktīvie')
@@ -43,6 +47,9 @@ class ListClients extends ListRecords
             'laimigs' => Tab::make('Laimīgie')
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('status', 'laimigs'))
                 ->badge($count(Client::query()->where('status', 'laimigs'))),
+            'buyers' => Tab::make('Pircēji')
+                ->modifyQueryUsing(fn (Builder $query): Builder => $hasBoughtProperty($query))
+                ->badge($count($hasBoughtProperty(Client::query()))),
             'deleted' => Tab::make('Dzēstie')
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->onlyTrashed())
                 ->badge($count(Client::onlyTrashed())),
