@@ -86,7 +86,7 @@ class ViewKnowledgeArticle extends ViewRecord
                     'role' => $user->role_label,
                     'sources' => array_values(array_filter([
                         $this->record->is_public ? 'Obligāts saturs' : null,
-                        $assignments->isNotEmpty() ? 'Piešķirts' : null,
+                        $assignments->isNotEmpty() ? 'Piešķirts materiāls' : null,
                         $courseUserIds->contains($user->id) ? 'Kurss' : null,
                     ])),
                     'due_at' => $pendingAssignment?->due_at ?? $completedAssignment?->due_at,

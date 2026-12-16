@@ -353,7 +353,7 @@ class TodayPriorities extends Widget
                 return [
                     'key' => 'knowledge-'.$assignment->id,
                     'knowledge_assignment_id' => $assignment->id,
-                    'type' => 'Materiāls',
+                    'type' => 'Piešķirts materiāls',
                     'type_color' => 'gray',
                     'icon' => 'heroicon-o-academic-cap',
                     'urgent' => false,

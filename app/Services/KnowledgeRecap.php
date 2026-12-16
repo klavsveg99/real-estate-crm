@@ -108,7 +108,7 @@ class KnowledgeRecap
                     'in_course' => $inCourse,
                     'availability' => collect([
                         $article->is_public ? 'Obligāts saturs' : null,
-                        $articleAssignments !== null ? 'Piešķirts' : null,
+                        $articleAssignments !== null ? 'Piešķirts materiāls' : null,
                         $inCourse ? 'Kurss' : null,
                     ])->filter()->implode(' - '),
                     'due_at' => $dueAt,
