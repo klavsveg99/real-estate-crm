@@ -203,6 +203,7 @@ class ClientResource extends Resource
                 ->columnSpanFull()
                 ->columns(['default' => 1, 'md' => 2])
                 ->collapsible()
+                ->collapsed()
                 ->schema([
                     Forms\Components\Select::make('buyer_status')
                         ->label('Pircēja statuss')
