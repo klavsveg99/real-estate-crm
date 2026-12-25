@@ -15,7 +15,7 @@ class Login extends BaseLogin
 
     public function getHeading(): string|Htmlable|null
     {
-        return 'Pārdod Laimīgs - CRM';
+        return (string) config('app.name', 'Real Estate CRM');
     }
 
     protected function getAuthenticateFormAction(): Action

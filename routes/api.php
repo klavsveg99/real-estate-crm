@@ -2,7 +2,7 @@
 
 use App\Http\Controllers\Api\CrmPropertyFeedController;
 use App\Http\Controllers\Api\GdprController;
-use App\Http\Controllers\PublicSiteLeadController;
+use App\Http\Controllers\Api\LeadIntakeController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/gdpr/request-export', [GdprController::class, 'requestExport']);
@@ -16,18 +16,18 @@ Route::post('/crm/properties/link', [CrmPropertyFeedController::class, 'link']);
 Route::get('/crm/properties/{id}', [CrmPropertyFeedController::class, 'show']);
 Route::get('/crm/agents', [CrmPropertyFeedController::class, 'agents']);
 
-// Public feed for the static frontend (/new/). Read-only, no key: the site
+// Public feed for the external frontend. Read-only, no key: the site
 // merges the live listings over its bundled snapshot so properties added or
 // changed in the CRM show up without a rebuild.
 Route::get('/public/properties', [CrmPropertyFeedController::class, 'publicProperties']);
 
-// Public slug -> status map. Kept for older cached bundles of the /new/ site.
+// Public slug -> status map. Kept for older cached bundles of the frontend.
 Route::get('/public/property-statuses', [CrmPropertyFeedController::class, 'publicStatuses']);
 
-// Valuation/contact form from /new/. Cross-origin JSON with reCAPTCHA.
-Route::post('/public/leads', [PublicSiteLeadController::class, 'storeApi'])
+// Valuation/contact form from the frontend. Cross-origin JSON with reCAPTCHA.
+Route::post('/public/leads', [LeadIntakeController::class, 'storeApi'])
     ->middleware('throttle:10,1');
 
 // Buyer's enquiry about one listing, from the property page popup.
-Route::post('/public/enquiries', [PublicSiteLeadController::class, 'storeEnquiryApi'])
+Route::post('/public/enquiries', [LeadIntakeController::class, 'storeEnquiryApi'])
     ->middleware('throttle:10,1');

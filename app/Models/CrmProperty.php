@@ -37,7 +37,7 @@ class CrmProperty extends Model
     ];
 
     public const LEAD_SOURCES = [
-        'internal' => 'Iekšējais (pardodlaimigs.lv)',
+        'internal' => 'Iekšējais',
         'external' => 'Ārējais',
     ];
 
@@ -262,8 +262,8 @@ class CrmProperty extends Model
 
     public function getPublicUrlAttribute(): string
     {
-        // pardodlaimigs.lv is the static frontend (not WordPress any more), and
-        // its listing URL is /ipasums/<slug>/ regardless of wp_post_id.
+        // The public frontend is a separate app; its listing URL is
+        // /ipasums/<slug>/ regardless of wp_post_id.
         $base = rtrim((string) config('wp-bridge.public_url'), '/');
 
         return $base.'/ipasums/'.($this->slug ?: $this->id).'/';

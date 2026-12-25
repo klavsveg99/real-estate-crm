@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" href="{{ asset('images/favicon-32x32.jpg') }}">
-    <title>404 - Lapa nav atrasta - Pārdod Laimīgs CRM</title>
+    <title>404 - Lapa nav atrasta - {{ config('app.name', 'Real Estate CRM') }}</title>
     <style>
         *, *::before, *::after { box-sizing: border-box; }
         body {
@@ -55,7 +55,7 @@
 </head>
 <body>
     <main class="card">
-        <img class="logo" src="{{ asset('images/favicon-180x180.jpg') }}" alt="Pārdod Laimīgs CRM">
+        <img class="logo" src="{{ asset('images/favicon-180x180.jpg') }}" alt="{{ config('app.name', 'Real Estate CRM') }}">
         <div class="code">404</div>
         <h1>Lapa nav atrasta</h1>
         <p>Šī lapa neeksistē, tika izdzēsta vai jums nav piekļuves.</p>

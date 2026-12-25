@@ -75,7 +75,7 @@ class City24ListingParser
 
             $response = Http::withHeaders([
                 'Accept' => 'application/json',
-                'User-Agent' => 'Mozilla/5.0 (compatible; PardodLaimigsCRM/1.0; +https://pardodlaimigs.lv)',
+                'User-Agent' => 'Mozilla/5.0 (compatible; RealEstateCRM/1.0)',
                 'Referer' => 'https://www.city24.lv/',
             ])->timeout(20)->get('https://api.city24.lv/lv_LV/search/realties', $params);
 
@@ -212,7 +212,7 @@ class City24ListingParser
         try {
             $response = Http::withHeaders([
                 'Accept' => 'application/json',
-                'User-Agent' => 'Mozilla/5.0 (compatible; PardodLaimigsCRM/1.0; +https://pardodlaimigs.lv)',
+                'User-Agent' => 'Mozilla/5.0 (compatible; RealEstateCRM/1.0)',
                 'Referer' => 'https://www.city24.lv/',
             ])->timeout(10)->get('https://api.city24.lv/lv_LV/search/autocomplete', [
                 'q' => $location,

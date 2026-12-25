@@ -472,7 +472,7 @@
                 if (dot > 0) {
                     const stem = base.slice(0, dot);
                     const ext = base.slice(dot);
-                    return `https://pardodlaimigs.lv/wp-content/uploads/${y}/${m}/${stem}-400x300${ext}`;
+                    return `{{ rtrim((string) config('wp-bridge.wordpress.site_url'), '/') }}/wp-content/uploads/${y}/${m}/${stem}-400x300${ext}`;
                 }
             }
             // Laravel /storage/ attachments: use the thumbnail file (thumb-*) if present

@@ -6,8 +6,6 @@ use App\Http\Controllers\OfferEmailController;
 use App\Http\Controllers\PropertyAttachmentEmailController;
 use App\Http\Controllers\PropertyGalleryDownloadController;
 use App\Http\Controllers\PropertyMarketingController;
-use App\Http\Controllers\PublicSiteController;
-use App\Http\Controllers\PublicSiteLeadController;
 use App\Http\Controllers\RecordAttachmentEmailController;
 use App\Http\Controllers\TaskNotificationController;
 use App\Models\CrmProperty;
@@ -143,7 +141,7 @@ Route::get('/calendar/feed/{user}/{token}.ics', function (string $user, string $
 
     return response($ics, 200, [
         'Content-Type' => 'text/calendar; charset=utf-8',
-        'Content-Disposition' => 'inline; filename="pardod-laimigs-crm.ics"',
+        'Content-Disposition' => 'inline; filename="real-estate-crm.ics"',
         'Cache-Control' => 'no-cache, must-revalidate',
     ]);
 })->name('calendar.feed');
@@ -190,7 +188,12 @@ Route::get('/property/image-proxy', function (Request $request) {
     }
     $host = strtolower($parts['host'] ?? '');
     // SSRF guard: only our own WP/CRM hosts.
-    if (! in_array($host, ['pardodlaimigs.lv', 'www.pardodlaimigs.lv', 'crm.pardodlaimigs.lv'], true)) {
+    $allowedHosts = array_filter([
+        strtolower((string) (parse_url((string) config('wp-bridge.public_url'), PHP_URL_HOST) ?: '')),
+        strtolower((string) (parse_url((string) config('wp-bridge.wordpress.site_url'), PHP_URL_HOST) ?: '')),
+        strtolower((string) config('wp-bridge.host')),
+    ]);
+    if (! in_array($host, $allowedHosts, true)) {
         abort(403);
     }
 
@@ -412,41 +415,3 @@ Route::post('/tasks/{id}/notify/agent',
 Route::post('/tasks/{id}/notify/izpilditajs',
     [TaskNotificationController::class, 'izpilditajs']
 )->middleware(['auth', 'web'])->name('tasks.notify.izpilditajs');
-
-// Public pardodlaimigs.lv site. Registered only when the site is switched on
-// (config('site.enabled'), i.e. PUBLIC_SITE_ENABLED=1) AND the public host is
-// pointed at this app. Until then pardodlaimigs.lv stays on WordPress and the
-// new site lives on the static preview at /new/, so these routes stay dormant
-// and cannot affect the live domain.
-if (config('site.enabled')) {
-    Route::domain(config('wp-bridge.public_host'))->group(function (): void {
-        Route::get('/', [PublicSiteController::class, 'home'])->name('site.home');
-        Route::get('/sitemap.xml', [PublicSiteController::class, 'sitemap'])->name('site.sitemap');
-
-        Route::get('/properties', [PublicSiteController::class, 'properties'])->name('site.properties');
-        Route::get('/{locale}/properties', [PublicSiteController::class, 'localizedProperties'])
-            ->where('locale', 'en|ru|de')->name('site.properties.locale');
-        // The blog has no page of its own: the homepage lists the first batch
-        // and asks this endpoint for the next one.
-        Route::get('/blog/more', [PublicSiteController::class, 'blogMore'])->name('site.blog.more');
-
-        Route::get('/ipasums/{slug}', [PublicSiteController::class, 'property'])->name('site.property');
-        Route::get('/{locale}/ipasums/{slug}', [PublicSiteController::class, 'localizedProperty'])
-            ->where('locale', 'en|ru|de')->name('site.property.locale');
-        Route::get('/agent/{slug}', [PublicSiteController::class, 'agent'])->name('site.agent');
-        Route::get('/{locale}/agent/{slug}', [PublicSiteController::class, 'localizedAgent'])
-            ->where('locale', 'en|ru|de')->name('site.agent.locale');
-
-        Route::post('/contact/valuation', [PublicSiteLeadController::class, 'store'])
-            ->middleware('throttle:10,1')->name('site.contact.store');
-        Route::post('/{locale}/contact/valuation', [PublicSiteLeadController::class, 'localizedStore'])
-            ->where('locale', 'en|ru|de')->middleware('throttle:10,1')->name('site.contact.store.locale');
-
-        Route::get('/{locale}', [PublicSiteController::class, 'localizedHome'])
-            ->where('locale', 'en|ru|de')->name('site.home.locale');
-        Route::get('/{locale}/{slug}', [PublicSiteController::class, 'localizedPage'])
-            ->where(['locale' => 'en|ru|de', 'slug' => '[A-Za-z0-9-]+'])->name('site.page.locale');
-        Route::get('/{slug}', [PublicSiteController::class, 'page'])
-            ->where('slug', '(?!admin$|api$|up$|cron-schedule$)[A-Za-z0-9-]+')->name('site.page');
-    });
-}

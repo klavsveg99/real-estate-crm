@@ -56,11 +56,11 @@ class CrmPropertyFeedController extends Controller
     }
 
     /**
-     * Public slug -> status map for the new frontend (pardodlaimigs.lv/new/).
-     * No API key: a listing page only needs to know which properties are
-     * reserved so it can badge them and sort them last. Deleted properties
-     * are omitted; everything else is returned so the site can hide anything
-     * that is no longer published.
+     * Public slug -> status map for the frontend. No API key: a listing
+     * page only needs to know which properties are reserved so it can badge
+     * them and sort them last. Deleted properties are omitted; everything
+     * else is returned so the site can hide anything that is no longer
+     * published.
      */
     public function publicStatuses(): JsonResponse
     {
@@ -79,10 +79,10 @@ class CrmPropertyFeedController extends Controller
     }
 
     /**
-     * Full public listing feed for the new frontend (/new/). No API key: only
-     * published and reserved properties are exposed, and only the fields the
-     * public site renders. The site merges this over its bundled snapshot so
-     * newly added properties appear without a rebuild.
+     * Full public listing feed for the frontend. No API key: only published
+     * and reserved properties are exposed, and only the fields the public
+     * site renders. The site merges this over its bundled snapshot so newly
+     * added properties appear without a rebuild.
      */
     public function publicProperties(): JsonResponse
     {

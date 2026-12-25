@@ -204,7 +204,7 @@ class SsListingParser
     private function get(string $url): ?string
     {
         $response = Http::withHeaders([
-            'User-Agent' => 'Mozilla/5.0 (compatible; PardodLaimigsCRM/1.0; +https://pardodlaimigs.lv)',
+            'User-Agent' => 'Mozilla/5.0 (compatible; RealEstateCRM/1.0)',
             'Accept-Language' => 'lv,en;q=0.8',
         ])->timeout(20)->get($url);
 

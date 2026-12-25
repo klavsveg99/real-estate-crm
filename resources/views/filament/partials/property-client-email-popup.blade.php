@@ -3,16 +3,10 @@
     // notikumu `pdc-open-client-email` (detail {id, name, email, url}).
     // Lietotāja pielāgotais temats/saturs tiek saglabāts viņa profilā pēc
     // nosūtīšanas (PropertyAttachmentEmailController::sendToClient).
-    $reviewUrl = \App\Services\Mail\EmailSender::GOOGLE_REVIEW_URL;
-    $facebookUrl = \App\Services\Mail\EmailSender::FACEBOOK_REVIEW_URL;
     $defaultSubject = 'Paldies par sadarbību';
     $defaultBody = '<p>Sveiki,</p>'
         .'<p>Pateicamies par uzticēšanos Jūsu īpašuma pārdošanā.</p>'
-        .'<p>Novērtēsim, ja atstāsiet atsauksmi par mūsu sadarbību šeit:<br>'
-        .'<a href="'.$reviewUrl.'">'.$reviewUrl.'</a></p>'
-        .'<p>Vai arī Facebook:<br>'
-        .'<a href="'.$facebookUrl.'">'.$facebookUrl.'</a></p>'
-        .'<p>Jūsu nekustamā īpašuma birojs,<br>Pārdod Laimīgs</p>';
+        .'<p>Jūsu nekustamā īpašuma birojs,<br>'.e((string) config('app.name', 'Real Estate CRM')).'</p>';
     $user = auth()->user();
     $savedSubject = filled($user?->client_email_subject) ? (string) $user->client_email_subject : $defaultSubject;
     $savedBody = filled($user?->client_email_body) ? (string) $user->client_email_body : $defaultBody;

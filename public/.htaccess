@@ -14,7 +14,7 @@
     RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
 
     # Canonical URL: direct visits to /public/... must become /... — the
-    # CRM is served at https://crm.pardodlaimigs.lv/, never under /public/.
+    # The CRM is served at its own host root, never under /public/.
     # (%{THE_REQUEST} is the original request line, so internal rewrites
     # produced by the parent .htaccess cannot trigger this rule again.)
     RewriteCond %{THE_REQUEST} \s/public/([^\s?#]*)

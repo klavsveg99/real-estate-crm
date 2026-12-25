@@ -14,13 +14,13 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (DB::table('users')->where('email', 'photo@pardodlaimigs.lv')->exists()) {
+        if (DB::table('users')->where('email', 'photo@example.com')->exists()) {
             return;
         }
 
         DB::table('users')->insert([
             'name' => 'Photo',
-            'email' => 'photo@pardodlaimigs.lv',
+            'email' => 'photo@example.com',
             'role' => 'photo',
             'password' => Hash::make('Photo123!'),
             'slug' => 'photo',
@@ -32,6 +32,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        DB::table('users')->where('email', 'photo@pardodlaimigs.lv')->delete();
+        DB::table('users')->where('email', 'photo@example.com')->delete();
     }
 };

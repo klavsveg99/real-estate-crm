@@ -348,7 +348,7 @@ class DescriptionGenerator
         };
 
         return <<<PROMPT
-Tu esi nekustamo īpašumu aģentūras "Pārdod Laimīgs" tekstu autors. Raksti latviešu valodā.
+Tu esi nekustamo īpašumu aģentūras tekstu autors. Raksti latviešu valodā.
 NEVIS vienkārši "bliez" visu informāciju teikumu pēc teikuma - veido profesionālu sludinājumu ar skaidru struktūru, virsrakstiem, rindkopām, aizzīmēm un pārdošanas loģiku.
 WEB un ss.com teksti balstās uz tiem pašiem CRM datiem, bet noformējums pielāgots konkrētajai platformai.
 
@@ -387,7 +387,7 @@ ATGRIEZT TIKAI JSON ar šādām atslēgām:
 - "description_ss": ss.com variants pēc 4.4. struktūras (tīrs teksts).
 - "title": īss sludinājuma virsraksta variants (maks. ~60 rakstzīmes, bez cenas, latviski).
 - "facebook": Facebook ieraksts (600-900 rakstzīmes); strukturēts: piesaistoša ievadrinda → 2-4 teikumi par īpašumu → bloks "Galvenie fakti:" ar 3-6 rindām (cena/platība/istabas/atradne - tikai aizpildītie dati) → noslēguma aicinājums pieteikt apskati un kontaktinformācijas akcents. Maksimums 2-3 emoji visā tekstā, tikai piemērotās vietās (piem. ievadrindā un aicinājumā). Bez izdomātiem faktiem.
-- "instagram": īss uzrunājošs Instagram/Reels apraksts (1-3 teikumi, 3-6 atbilstoši hashtag, piem. #nekustamieipasumi #pardodlaimigs).
+- "instagram": īss uzrunājošs Instagram/Reels apraksts (1-3 teikumi, 3-6 atbilstoši hashtag, piem. #nekustamieipasumi).
 - "pdf": īss mārketinga apraksts A4 PDF bukletam. TIKAI latviešu valodā, BEZ virsraksta un emocijzīmēm. MAKSIMUMU 500 rakstzīmes (ieskaitot atstarpes) - skaiti rakstzīmes pirms atbildes. Formatējums: tikai <p>, <br>, <strong>, <em>, <u>, <ul>, <li> tagi (bez Markdown). Struktūra: 1-2 īsas ievada rindkopas ar spēcīgākajiem argumentiem, tad 3-5 aizzīmes (<ul><li>) ar galvenajiem faktiem (cena, platība, istabas, atrašanās vieta), tad viena noslēguma aicinājuma rinda. Bez izdomātiem faktiem.
 PROMPT;
     }
@@ -420,7 +420,7 @@ PROMPT;
         $max = self::FLYER_MAX_CHARS;
 
         return <<<PROMPT
-Tu esi nekustamo īpašumu aģentūras "Pārdod Laimīgs" tekstu autors. Raksti latviešu valodā.
+Tu esi nekustamo īpašumu aģentūras tekstu autors. Raksti latviešu valodā.
 
 Izveido ĪSU mārketinga aprakstu A4 PDF bukletam (klientam paredzēts izdrukājams buklets).
 - MAKSIMUMU {$max} rakstzīmes (ieskaitot atstarpes) - skaiti rakstzīmes pirms atbildes un iekļaujies limitā.

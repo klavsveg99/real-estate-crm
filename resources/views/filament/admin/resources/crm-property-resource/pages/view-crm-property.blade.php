@@ -393,7 +393,7 @@
                 .'<p><strong>'.e($record->price_display).'</strong>'.($record->city ? ' · '.e($record->city) : '').'</p>'
                 .'<p>Vairāk informācijas: <a href="'.e($record->public_url).'">'.e($record->public_url).'</a></p>'
                 .'<p>Ja interesē, lūdzu, atbildiet uz šo e-pastu vai sazinieties ar mums.</p>'
-                .'<p>Ar cieņu,<br>Pārdod Laimīgs</p>';
+                .'<p>Ar cieņu,<br>'.e((string) config('app.name', 'Real Estate CRM')).'</p>';
             $buyerOfferBase = [
                 'url' => route('properties.offers.send', ['propertySlug' => $propertySlug]),
                 'subject' => 'Piedāvājums: '.$record->title,

@@ -34,7 +34,7 @@
                             .'<p><strong>'.e($property->price_display).'</strong>'.($property->city ? ' · '.e($property->city) : '').'</p>'
                             .'<p>Vairāk informācijas: <a href="'.e($property->public_url).'">'.e($property->public_url).'</a></p>'
                             .'<p>Ja interesē, lūdzu, atbildiet uz šo e-pastu vai sazinieties ar mums.</p>'
-                            .'<p>Ar cieņu,<br>Pārdod Laimīgs</p>';
+                            .'<p>Ar cieņu,<br>'.e((string) config('app.name', 'Real Estate CRM')).'</p>';
                         $offerDetail = [
                             'title' => 'Nosūtīt piedāvājumu: '.$property->title,
                             'url' => route('properties.offers.send', ['propertySlug' => $propertySlug]),

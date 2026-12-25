@@ -36,7 +36,7 @@ class IcsExport
             ])->filter()->implode('\n');
 
             $events->push($this->makeEvent(
-                uid: "viewing-{$v->id}@crm.pardodlaimigs.lv",
+                uid: "viewing-{$v->id}@".config('wp-bridge.host', 'localhost'),
                 summary: $summary,
                 description: $description,
                 start: $start,
@@ -64,7 +64,7 @@ class IcsExport
             ])->filter()->implode('\n');
 
             $events->push($this->makeEvent(
-                uid: "task-{$t->id}@crm.pardodlaimigs.lv",
+                uid: "task-{$t->id}@".config('wp-bridge.host', 'localhost'),
                 summary: $summary,
                 description: $description,
                 start: $start,
@@ -104,10 +104,10 @@ class IcsExport
         return implode("\r\n", [
             'BEGIN:VCALENDAR',
             'VERSION:2.0',
-            'PRODID:-//Pardod Laimigs CRM//Calendar//LV',
+            'PRODID:-//'.str_replace(' ', '-', (string) config('app.name', 'Real Estate CRM')).'//Calendar//LV',
             'CALSCALE:GREGORIAN',
             'METHOD:PUBLISH',
-            'X-WR-CALNAME:Pārdod Laimīgs CRM',
+            'X-WR-CALNAME:'.(string) config('app.name', 'Real Estate CRM'),
             'X-WR-TIMEZONE:Europe/Riga',
             'BEGIN:VTIMEZONE',
             'TZID:Europe/Riga',

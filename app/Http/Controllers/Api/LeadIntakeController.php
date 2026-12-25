@@ -2,14 +2,13 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Controller;
 use App\Jobs\NotifyWpformEntry;
 use App\Models\CrmProperty;
 use App\Models\WpformEntry;
-use App\Services\Site\SiteContent;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -17,23 +16,57 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
-class PublicSiteLeadController extends Controller
+/**
+ * Public lead intake for the external website frontend: valuation requests
+ * and buyer enquiries arrive here cross-origin as JSON and land in the
+ * "Pieteikumi" inbox (wpform_entries) with an email notification.
+ */
+class LeadIntakeController extends Controller
 {
-    public function __construct(private readonly SiteContent $content) {}
-
-    public function store(Request $request): RedirectResponse
-    {
-        return $this->storeForLocale($request, 'lv');
-    }
-
-    public function localizedStore(Request $request, string $locale): RedirectResponse
-    {
-        return $this->storeForLocale($request, $this->content->locale($locale));
-    }
+    private const LOCALES = ['lv', 'en', 'ru', 'de'];
 
     /**
-     * JSON intake for the static frontend on /new/. It posts cross-origin to
-     * the CRM, so the response is JSON (validation failures come back as 422).
+     * Country dial codes and the national number length each one accepts,
+     * for the form's prefix selector and its validation. Keep in step with
+     * the frontend's phonePrefixes list.
+     */
+    private const PHONE_PREFIXES = [
+        'LV' => ['dial' => '371', 'min' => 8, 'max' => 8],
+        'AT' => ['dial' => '43', 'min' => 8, 'max' => 11],
+        'BE' => ['dial' => '32', 'min' => 8, 'max' => 9],
+        'BY' => ['dial' => '375', 'min' => 9, 'max' => 9],
+        'CH' => ['dial' => '41', 'min' => 9, 'max' => 9],
+        'CZ' => ['dial' => '420', 'min' => 9, 'max' => 9],
+        'DE' => ['dial' => '49', 'min' => 6, 'max' => 11],
+        'DK' => ['dial' => '45', 'min' => 8, 'max' => 8],
+        'EE' => ['dial' => '372', 'min' => 7, 'max' => 8],
+        'ES' => ['dial' => '34', 'min' => 9, 'max' => 9],
+        'FI' => ['dial' => '358', 'min' => 6, 'max' => 12],
+        'FR' => ['dial' => '33', 'min' => 9, 'max' => 9],
+        'GB' => ['dial' => '44', 'min' => 9, 'max' => 10],
+        'IE' => ['dial' => '353', 'min' => 7, 'max' => 9],
+        'IT' => ['dial' => '39', 'min' => 8, 'max' => 11],
+        'LT' => ['dial' => '370', 'min' => 8, 'max' => 8],
+        'NL' => ['dial' => '31', 'min' => 9, 'max' => 9],
+        'NO' => ['dial' => '47', 'min' => 8, 'max' => 8],
+        'PL' => ['dial' => '48', 'min' => 9, 'max' => 9],
+        'PT' => ['dial' => '351', 'min' => 9, 'max' => 9],
+        'RU' => ['dial' => '7', 'min' => 10, 'max' => 10],
+        'SE' => ['dial' => '46', 'min' => 7, 'max' => 10],
+        'UA' => ['dial' => '380', 'min' => 9, 'max' => 9],
+        'US' => ['dial' => '1', 'min' => 10, 'max' => 10],
+    ];
+
+    private const MESSAGES = [
+        'lv' => ['phone' => 'Ievadiet derīgu tālruņa numuru.', 'captcha' => 'Drošības pārbaude neizdevās. Lūdzu, mēģiniet vēlreiz.'],
+        'en' => ['phone' => 'Enter a valid phone number.', 'captcha' => 'The security check failed. Please try again.'],
+        'ru' => ['phone' => 'Введите корректный номер телефона.', 'captcha' => 'Проверка безопасности не удалась. Попробуйте ещё раз.'],
+        'de' => ['phone' => 'Bitte eine gültige Telefonnummer eingeben.', 'captcha' => 'Die Sicherheitsprüfung ist fehlgeschlagen. Bitte versuchen Sie es erneut.'],
+    ];
+
+    /**
+     * Valuation/contact form from the public frontend. Cross-origin JSON
+     * with reCAPTCHA (validation failures come back as 422).
      */
     public function storeApi(Request $request): JsonResponse
     {
@@ -56,16 +89,9 @@ class PublicSiteLeadController extends Controller
 
     private function locale(Request $request): string
     {
-        return in_array($request->input('locale'), (array) config('site.locales'), true)
+        return in_array($request->input('locale'), self::LOCALES, true)
             ? (string) $request->input('locale')
             : 'lv';
-    }
-
-    private function storeForLocale(Request $request, string $locale): RedirectResponse
-    {
-        $this->createEntry($request, $locale);
-
-        return redirect($this->content->localizedPath($locale, '/paldies/'));
     }
 
     private function createEntry(Request $request, string $locale): void
@@ -76,8 +102,7 @@ class PublicSiteLeadController extends Controller
             return;
         }
 
-        $copy = $this->content->strings($locale);
-        $prefixes = (array) config('site.phone_prefixes');
+        $prefixes = self::PHONE_PREFIXES;
 
         $types = [
             'apartment' => 'Dzīvoklis',
@@ -104,10 +129,10 @@ class PublicSiteLeadController extends Controller
             'website' => ['nullable', 'string', 'max:0'],
         ]);
 
-        $phone = $this->phoneNumber($data, $prefixes, $copy);
+        $phone = $this->phoneNumber($data, $prefixes, $locale);
 
         if (! $this->recaptchaPasses($request)) {
-            throw ValidationException::withMessages(['recaptcha_token' => $copy['formCaptchaFailed'] ?? 'The security check failed.']);
+            throw ValidationException::withMessages(['recaptcha_token' => self::MESSAGES[$locale]['captcha']]);
         }
 
         $fields = [
@@ -148,8 +173,7 @@ class PublicSiteLeadController extends Controller
             return;
         }
 
-        $copy = $this->content->strings($locale);
-        $prefixes = (array) config('site.phone_prefixes');
+        $prefixes = self::PHONE_PREFIXES;
 
         $data = $request->validate([
             'property_slug' => ['required', 'string', 'max:255'],
@@ -162,10 +186,10 @@ class PublicSiteLeadController extends Controller
             'website' => ['nullable', 'string', 'max:0'],
         ]);
 
-        $phone = $this->phoneNumber($data, $prefixes, $copy);
+        $phone = $this->phoneNumber($data, $prefixes, $locale);
 
         if (! $this->recaptchaPasses($request)) {
-            throw ValidationException::withMessages(['recaptcha_token' => $copy['formCaptchaFailed'] ?? 'The security check failed.']);
+            throw ValidationException::withMessages(['recaptcha_token' => self::MESSAGES[$locale]['captcha']]);
         }
 
         $property = CrmProperty::query()
@@ -175,7 +199,7 @@ class PublicSiteLeadController extends Controller
 
         $fields = [
             ['id' => 1, 'name' => 'Īpašums', 'type' => 'text', 'value' => (string) ($property?->title ?? $data['property_slug'])],
-            ['id' => 2, 'name' => 'Īpašuma saite', 'type' => 'text', 'value' => 'https://pardodlaimigs.lv/ipasums/'.$data['property_slug'].'/'],
+            ['id' => 2, 'name' => 'Īpašuma saite', 'type' => 'text', 'value' => rtrim((string) config('wp-bridge.public_url'), '/').'/ipasums/'.$data['property_slug'].'/'],
             ['id' => 3, 'name' => 'Aģents', 'type' => 'text', 'value' => (string) ($property?->owner?->name ?? '')],
             ['id' => 4, 'name' => 'Jūsu vārds', 'type' => 'text', 'value' => $data['name']],
             ['id' => 5, 'name' => 'Telefona numurs', 'type' => 'tel', 'value' => $phone],
@@ -206,12 +230,12 @@ class PublicSiteLeadController extends Controller
      * The national number has to be as long as the chosen country's numbers
      * are, otherwise the country code is what is wrong, not the number.
      */
-    private function phoneNumber(array $data, array $prefixes, array $copy): string
+    private function phoneNumber(array $data, array $prefixes, string $locale): string
     {
         $rule = $prefixes[$data['phone_prefix']];
         $digits = (string) preg_replace('/\D/', '', $data['phone']);
         if (strlen($digits) < $rule['min'] || strlen($digits) > $rule['max']) {
-            throw ValidationException::withMessages(['phone' => $copy['formPhoneInvalid'] ?? 'Enter a valid phone number.']);
+            throw ValidationException::withMessages(['phone' => self::MESSAGES[$locale]['phone']]);
         }
 
         return '+'.$rule['dial'].' '.$digits;

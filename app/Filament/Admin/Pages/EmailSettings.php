@@ -168,7 +168,7 @@ class EmailSettings extends Page
                     ]),
 
                 Section::make('Piedāvājumu nosūtīšana')
-                    ->description('Noklusējums visiem aģentiem. E-pasta kājenē automātiski tiek iekļauta mājaslapa pardodlaimigs.lv.')
+                    ->description('Noklusējums visiem aģentiem. E-pasta kājenē automātiski tiek iekļauta mājaslapa.')
                     ->collapsible()
                     ->collapsed()
                     ->schema([

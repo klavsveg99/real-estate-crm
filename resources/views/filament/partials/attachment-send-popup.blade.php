@@ -205,7 +205,7 @@
                         </div>
                         <div x-ref="editor" contenteditable="true"
                             style="min-height: 7rem; padding: 0.7rem 0.75rem; border: 1px solid #e5e7eb; border-radius: 0 0 0.5rem 0.5rem; font-size: 0.85rem; line-height: 1.55; overflow-y: auto; max-height: 16rem; background: #fff; color: #1f2937; outline: none;"></div>
-                        <div style="margin-top: 0.3rem; font-size: 0.7rem; color: #9ca3af; line-height: 1.4;">Nosūtītāja e-pasts: info@pardodlaimigs.lv - pielikumu limits 18 MB</div>
+                        <div style="margin-top: 0.3rem; font-size: 0.7rem; color: #9ca3af; line-height: 1.4;">Nosūtītāja e-pasts: {{ config('mail.from.address') }} - pielikumu limits 18 MB</div>
                         <div style="margin-top: 0.2rem; font-size: 0.7rem; color: #9ca3af; line-height: 1.4;">Jūsu e-pasta paraksts ar jūsu kontaktinformāciju tiek pievienots e-pasta beigās automātiski.</div>
                     </div>
 

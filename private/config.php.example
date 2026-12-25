@@ -10,16 +10,19 @@
 return [
     // ─── Application ────────────────────────────────────────────
     'APP_KEY'     => '',  // ← php artisan key:generate
-    'APP_NAME'    => 'Pārdod Laimīgs CRM',
-    'APP_URL'     => 'https://crm.pardodlaimigs.lv',
+    'APP_NAME'    => 'Real Estate CRM',
+    'APP_URL'     => 'https://crm.example.com',
     'APP_LOCALE'  => 'lv',
 
     // ─── Database (prod uses SQLite by default) ─────────────────
     'DB_CONNECTION' => 'sqlite',
     'DB_DATABASE'   => '/full/path/to/database.sqlite',
 
-    // ─── WP Feed Auth ───────────────────────────────────────────
-    'WP_CRM_API_KEY' => '',  // crm side mirror of WP_PDC_CRM_API_KEY define in prod wp-config.php
+    // ─── External site feed ────────────────────────────────────
+    'APP_HOST'        => 'crm.example.com',
+    'PUBLIC_SITE_URL' => 'https://example.com',
+    'WP_SITE_URL'     => 'https://example.com',
+    'WP_CRM_API_KEY'  => '',  // shared key for the legacy WordPress feed
 
     // ─── Hostinger SMTP ────────────────────────────────────────
     'MAIL_MAILER' => 'smtp',
@@ -29,7 +32,7 @@ return [
     'MAIL_PASSWORD' => '',
     'MAIL_ENCRYPTION' => 'ssl',
     'MAIL_FROM_ADDRESS' => '',
-    'MAIL_FROM_NAME' => 'Pārdod Laimīgs CRM',
+    'MAIL_FROM_NAME' => 'Real Estate CRM',
 
     // ─── Google Maps ───────────────────────────────────────────
     'GOOGLE_MAPS_KEY' => '',

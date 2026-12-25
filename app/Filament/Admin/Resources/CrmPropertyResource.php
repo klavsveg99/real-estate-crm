@@ -528,7 +528,7 @@ class CrmPropertyResource extends Resource
                             $lvLines[] = '';
                             $lvLines[] = 'Interesē šis īpašums? Sazinies ar mums, lai pieteiktu apskati un uzzinātu vairāk!';
                             $lvLines[] = '';
-                            $lvLines[] = 'Pārdod Laimīgs - nekustamo īpašumu aģentūra.';
+                            $lvLines[] = config('app.name', 'Real Estate CRM').' - nekustamo īpašumu aģentūra.';
                             $lvText = implode("\n", array_filter($lvLines, fn ($l) => $l !== null));
 
                             // --- EN: pure template (no MyMemory call - was rate-limited) ---
@@ -562,7 +562,7 @@ class CrmPropertyResource extends Resource
                             $enLines[] = '';
                             $enLines[] = 'Interested? Get in touch to schedule a viewing!';
                             $enLines[] = '';
-                            $enLines[] = 'Pārdod Laimīgs - real estate agency.';
+                            $enLines[] = config('app.name', 'Real Estate CRM').' - real estate agency.';
                             $enText = implode("\n", array_filter($enLines, fn ($l) => $l !== null));
 
                             $html = '<p><strong>[LV]</strong><br>'.nl2br(e($lvText)).'</p>'

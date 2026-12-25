@@ -242,7 +242,7 @@
 </head>
 <body>
     <div class="topbar no-print">
-        <img class="topbar-logo" src="{{ asset('images/favicon-180x180.jpg') }}" alt="Pārdod Laimīgs - CRM">
+        <img class="topbar-logo" src="{{ asset('images/favicon-180x180.jpg') }}" alt="{{ config('app.name', 'Real Estate CRM') }}">
         <span class="title">Ģenerēt PDF</span>
         <button type="button" id="btn-download" class="btn btn-primary" onclick="pdcDownloadPdf()">
             <i class="fa-solid fa-download"></i><span>Lejupielādēt PDF</span>
@@ -367,7 +367,7 @@
 
                     <div class="flyer-header">
                         <div class="brand">
-                            <img src="{{ asset('site-assets/images/brand/logo.svg') }}" alt="Pārdod Laimīgs">
+                            <img src="{{ asset('images/logo.svg') }}" alt="{{ config('app.name', 'Real Estate CRM') }}">
                         </div>
                         <div class="header-id">
                             <span class="chip" data-out="listingId">{{ $listingId }}</span>
@@ -410,7 +410,7 @@
                                 <img id="flyer-agent-photo" src="{{ $agentAvatar ?: '' }}" alt="" style="{{ $agentAvatar ? '' : 'display:none;' }}">
                                 <div id="flyer-agent-fallback" class="agent-avatar-fallback" style="{{ $agentAvatar ? 'display:none;' : '' }}">{{ $initials ?: 'P' }}</div>
                                 <div>
-                                    <p class="agent-name" data-out="agentName">{{ $agentName ?: 'Pārdod Laimīgs' }}</p>
+                                    <p class="agent-name" data-out="agentName">{{ $agentName ?: config('app.name', 'Real Estate CRM') }}</p>
                                     <p class="agent-role" data-out="agentRole">{{ $agentRole }}</p>
                                 </div>
                             </div>
@@ -420,7 +420,7 @@
                             </div>
                         </div>
                         <div class="flyer-meta">
-                            <span>© pardodlaimigs.lv</span>
+                            <span>© {{ parse_url((string) config('wp-bridge.public_url'), PHP_URL_HOST) }}</span>
                         </div>
                     </div>
                 </div>

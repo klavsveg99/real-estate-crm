@@ -42,7 +42,7 @@ class EmailSetting extends Model
                 'body' => '<p>Sveiki,</p>'
                     .'<p>Vēlamies piedāvāt sadarbību Jūsu īpašuma pārdošanā. Mums ir klienti, kas meklē šādu īpašumu, tāpēc varam palīdzēt to pārdot ātrāk un izdevīgāk.</p>'
                     .'<p>Ja interesē, lūdzu, atbildiet uz šo e-pastu vai sazinieties ar mums.</p>'
-                    .'<p>Ar cieņu,<br>Pārdod Laimīgs</p>',
+                    .'<p>Ar cieņu,<br>'.e((string) config('app.name', 'Real Estate CRM')).'</p>',
             ],
             'properties' => [
                 'frontend_sort' => 'featured_sort_order',

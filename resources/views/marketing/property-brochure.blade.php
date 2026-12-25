@@ -272,7 +272,7 @@
 </head>
 <body>
     <div class="topbar no-print">
-        <img class="topbar-logo" src="{{ asset('images/favicon-180x180.jpg') }}" alt="Pārdod Laimīgs - CRM">
+        <img class="topbar-logo" src="{{ asset('images/favicon-180x180.jpg') }}" alt="{{ config('app.name', 'Real Estate CRM') }}">
         <span class="title">Ģenerēt PDF</span>
         <button type="button" id="btn-download" class="btn btn-primary" onclick="pdcDownloadBrochure()">
             <i class="fa-solid fa-download"></i><span>Lejupielādēt PDF</span>
@@ -400,7 +400,7 @@
             <div id="brochure" class="brochure">
                 <section class="page cover">
                     <div class="cover-photo" id="brochure-cover-hero" @if ($hero) style="background-image:url('{{ $hero }}')" @endif>
-                        <div class="cover-logo"><img src="{{ asset('site-assets/images/brand/logo.svg') }}" alt="Pārdod Laimīgs"></div>
+                        <div class="cover-logo"><img src="{{ asset('images/logo.svg') }}" alt="{{ config('app.name', 'Real Estate CRM') }}"></div>
                         <span class="status-tag">{{ \App\Models\CrmProperty::STATUSES[$property->status] ?? $property->status }}</span>
                     </div>
                     <div class="cover-content">
@@ -413,7 +413,7 @@
                                 <div class="cover-price-meta" data-out="pricePerSqm">{{ $pricePerSqmValue }}</div>
                             </div>
                             <div class="cover-agent">
-                                <div><strong data-out="agentName">{{ $agentName ?: 'Pārdod Laimīgs' }}</strong>@if ($agentPhone)<span data-out="agentPhone">{{ $agentPhone }}</span>@endif</div>
+                                <div><strong data-out="agentName">{{ $agentName ?: config('app.name', 'Real Estate CRM') }}</strong>@if ($agentPhone)<span data-out="agentPhone">{{ $agentPhone }}</span>@endif</div>
                                 <div class="agent-initial" data-out="agentInitial">{{ $initials ?: 'P' }}</div>
                             </div>
                         </div>
@@ -436,7 +436,7 @@
                     </div>
                     @if ($ctaUrl)<div class="listing-link">Visas bildes skatāmas sludinājumā: {{ parse_url($ctaUrl, PHP_URL_HOST).parse_url($ctaUrl, PHP_URL_PATH) }}</div>@endif
                     <div class="page-footer">
-                        <img src="{{ asset('site-assets/images/brand/logo.svg') }}" alt="Pārdod Laimīgs">
+                        <img src="{{ asset('images/logo.svg') }}" alt="{{ config('app.name', 'Real Estate CRM') }}">
                         <span class="footer-title">{{ $property->title }} - <span data-out="price">{{ $priceValue }}</span></span>
                         <span class="page-number">2 / 4</span>
                     </div>
@@ -467,14 +467,14 @@
                         @if ($mapUrl)<img src="{{ $mapUrl }}" alt="Īpašuma atrašanās vieta">@endif
                     </div>
                     <div class="page-footer">
-                        <img src="{{ asset('site-assets/images/brand/logo.svg') }}" alt="Pārdod Laimīgs">
+                        <img src="{{ asset('images/logo.svg') }}" alt="{{ config('app.name', 'Real Estate CRM') }}">
                         <span class="footer-title">{{ $property->title }} - <span data-out="price">{{ $priceValue }}</span></span>
                         <span class="page-number">3 / 4</span>
                     </div>
                 </section>
 
                 <section class="page next-page">
-                    <img class="next-logo" src="{{ asset('site-assets/images/brand/logo.svg') }}" alt="Pārdod Laimīgs">
+                    <img class="next-logo" src="{{ asset('images/logo.svg') }}" alt="{{ config('app.name', 'Real Estate CRM') }}">
                     <div class="eyebrow next-kicker">Nākamais solis</div>
                     <h2>Piesakies apskatei</h2>
                     <p class="next-intro">Sazinies ar mums, lai vienotos par apskati un saņemtu atbildes uz jautājumiem par īpašumu.</p>
@@ -482,8 +482,8 @@
                         <img class="agent-photo" id="brochure-agent-photo" src="{{ $agentAvatar ?: '' }}" alt="" style="{{ $agentAvatar ? '' : 'display:none;' }}">
                         <div class="agent-fallback" id="brochure-agent-fallback" data-out="agentInitial" style="{{ $agentAvatar ? 'display:none;' : '' }}">{{ $initials ?: 'P' }}</div>
                         <div>
-                            <p class="agent-name" data-out="agentName">{{ $agentName ?: 'Pārdod Laimīgs' }}</p>
-                            <p class="agent-role"><span data-out="agentRole">{{ $agentRole }}</span> - Pārdod Laimīgs</p>
+                            <p class="agent-name" data-out="agentName">{{ $agentName ?: config('app.name', 'Real Estate CRM') }}</p>
+                            <p class="agent-role"><span data-out="agentRole">{{ $agentRole }}</span> - {{ config('app.name', 'Real Estate CRM') }}</p>
                             @if ($agentPhone)<p class="agent-contact" data-out="agentPhone">{{ $agentPhone }}</p>@endif
                             @if ($agentEmail)<p class="agent-contact" data-out="agentEmail">{{ $agentEmail }}</p>@endif
                         </div>
