@@ -25,7 +25,8 @@
 
 <x-filament-panels::page>
     <style>
-        .pdc-my-report { display: grid; gap: 1rem; }
+        .pdc-my-report { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
+        .pdc-my-report > * { min-width: 0; }
         .pdc-my-report .pdc-form-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.85rem 1rem; border: 1px solid #e5e7eb; border-radius: 0.75rem; background: #f8fafc; }
         .dark .pdc-my-report .pdc-form-bar { background: #111827; border-color: #27303a; }
         .pdc-my-report .pdc-form-bar label { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; font-weight: 600; color: #374151; flex: 1 1 auto; min-width: 0; }

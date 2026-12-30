@@ -13,7 +13,8 @@
 
 <x-filament-panels::page>
     <style>
-        .pdc-admin-report { display: grid; gap: 1rem; }
+        .pdc-admin-report { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
+        .pdc-admin-report > * { min-width: 0; }
         .pdc-admin-report .pdc-report-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem; padding: 0.85rem 1rem; border: 1px solid #e5e7eb; border-radius: 0.75rem; background: #f8fafc; }
         .dark .pdc-admin-report .pdc-report-head { background: #111827; border-color: #27303a; }
         .pdc-admin-report .pdc-muted { font-size: 0.78rem; color: #6b7280; line-height: 1.45; }

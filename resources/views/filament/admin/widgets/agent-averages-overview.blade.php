@@ -5,7 +5,7 @@
 
 <x-filament-widgets::widget>
 <style>
-    .pdc-averages { display: grid; gap: 0.75rem; }
+    .pdc-averages { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; min-width: 0; }
     .pdc-averages .pdc-muted { font-size: 0.76rem; color: #6b7280; }
     .dark .pdc-averages .pdc-muted { color: #9ca3af; }
     .pdc-averages .pdc-table-wrap { overflow-x: auto; }

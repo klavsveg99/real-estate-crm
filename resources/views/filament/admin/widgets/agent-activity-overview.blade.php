@@ -13,7 +13,7 @@
 
 <x-filament-widgets::widget>
 <style>
-    .pdc-team-overview { display: grid; gap: 1rem; }
+    .pdc-team-overview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
     .pdc-team-overview .pdc-team-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; }
     .pdc-team-overview .pdc-team-title { font-size: 1rem; font-weight: 700; color: #111827; }
     .dark .pdc-team-overview .pdc-team-title { color: #f3f4f6; }

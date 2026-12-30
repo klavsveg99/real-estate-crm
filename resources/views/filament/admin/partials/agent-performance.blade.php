@@ -34,7 +34,8 @@
 @endphp
 
 <style>
-    .pdc-agent-perf { display: grid; gap: 1rem; }
+    .pdc-agent-perf { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
+    .pdc-agent-perf > * { min-width: 0; }
     .pdc-agent-perf-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.75rem; }
     @media (max-width: 1100px) { .pdc-agent-perf-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     @media (max-width: 639px) { .pdc-agent-perf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

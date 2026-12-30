@@ -39,7 +39,7 @@
 
 <x-filament-widgets::widget>
 <style>
-    .pdc-year-overview { display: grid; gap: 1rem; }
+    .pdc-year-overview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
     .pdc-year-overview .pdc-year-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; }
     .pdc-year-overview .pdc-year-title { font-size: 1rem; font-weight: 700; color: #111827; }
     .dark .pdc-year-overview .pdc-year-title { color: #f3f4f6; }
