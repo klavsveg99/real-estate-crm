@@ -2292,28 +2292,24 @@ html.dark .pdc-client-contact { color: #9ca3af !important; }
 }
 
 /* ── Sidebar version label ───────────────────────────────────────
-   Faint accent-green version tag pinned to the bottom-left of the
-   main/mobile menu. */
+   Accent-green version tag pinned to the bottom-right of the
+   main/mobile menu, with festive icons trailing the version. */
 .pdc-version {
     margin-top: auto;
     margin-bottom: -1rem;
-    align-self: flex-start;
+    align-self: flex-end;
     padding: 0.25rem 0.125rem;
-    color: rgba(127, 179, 173, 0.38) !important;
+    color: #7fb3ad !important;
     font-size: 0.75rem;
     font-weight: 500;
     letter-spacing: 0.04em;
     line-height: 1;
+    text-align: right;
     user-select: none;
 }
 
 .pdc-version-icons {
     display: inline-block;
-    opacity: 0.6;
-    transition: opacity 0.15s ease;
-}
-
-.pdc-version:hover .pdc-version-icons {
     opacity: 1;
 }
 

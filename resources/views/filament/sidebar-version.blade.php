@@ -1,1 +1,1 @@
-<span class="pdc-version" title="Priecīgus Ziemassvētkus!"><span class="pdc-version-icons" aria-hidden="true">🎅 🎄</span> v2.2</span>
+<span class="pdc-version" title="CRM 3.0">v3.0 <span class="pdc-version-icons" aria-hidden="true">🎆 🎉 🎊</span></span>
