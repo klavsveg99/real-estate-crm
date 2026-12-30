@@ -28,8 +28,13 @@
         .pdc-my-report { display: grid; gap: 1rem; }
         .pdc-my-report .pdc-form-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.85rem 1rem; border: 1px solid #e5e7eb; border-radius: 0.75rem; background: #f8fafc; }
         .dark .pdc-my-report .pdc-form-bar { background: #111827; border-color: #27303a; }
-        .pdc-my-report .pdc-form-bar label { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; font-weight: 600; color: #374151; }
+        .pdc-my-report .pdc-form-bar label { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; font-weight: 600; color: #374151; flex: 1 1 auto; min-width: 0; }
+        .pdc-my-report .pdc-form-bar label select { flex: 1 1 auto; min-width: 0; width: auto; }
         .dark .pdc-my-report .pdc-form-bar label { color: #e5e7eb; }
+        @media (max-width: 639px) {
+            .pdc-my-report .pdc-form-bar { align-items: flex-start; }
+            .pdc-my-report .pdc-form-bar label { width: 100%; }
+        }
         .pdc-my-report select, .pdc-my-report input[type="number"], .pdc-my-report textarea { border: 1px solid #d1d5db; border-radius: 0.5rem; background: #ffffff; color: #111827; padding: 0.4rem 0.55rem; font-size: 0.85rem; width: 100%; }
         .dark .pdc-my-report select, .dark .pdc-my-report input[type="number"], .dark .pdc-my-report textarea { background: #111827; border-color: #374151; color: #f3f4f6; }
         .pdc-my-report select:focus, .pdc-my-report input[type="number"]:focus, .pdc-my-report textarea:focus { outline: 2px solid #285854; outline-offset: 1px; border-color: #285854; }
@@ -46,13 +51,13 @@
         .pdc-my-report .pdc-metric--main { border-color: #d4af37; }
         .pdc-my-report .pdc-metric-label { font-size: 0.8rem; font-weight: 600; color: #374151; line-height: 1.3; }
         .dark .pdc-my-report .pdc-metric-label { color: #f3f4f6; }
-        .pdc-my-report .pdc-stepper { display: flex; align-items: stretch; gap: 0.35rem; margin-top: 0.55rem; }
+        .pdc-my-report .pdc-stepper { display: flex; align-items: stretch; gap: 0.35rem; margin-top: 0.55rem; min-width: 0; width: 100%; }
         .pdc-my-report .pdc-step-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; border: 1px solid #d1d5db; border-radius: 0.5rem; background: #f9fafb; color: #111827; font-size: 1rem; cursor: pointer; }
         .dark .pdc-my-report .pdc-step-btn { background: #1f2937; border-color: #374151; color: #f3f4f6; }
         .pdc-my-report .pdc-step-btn:disabled { opacity: 0.45; cursor: not-allowed; }
         .pdc-my-report .pdc-step-btn:hover:not(:disabled) { background: #eef4f2; border-color: #98bcb8; }
         .dark .pdc-my-report .pdc-step-btn:hover:not(:disabled) { background: #27303a; }
-        .pdc-my-report .pdc-stepper input { text-align: center; font-size: 1.05rem; font-weight: 700; }
+        .pdc-my-report .pdc-stepper input { flex: 1 1 auto; min-width: 0; width: auto; text-align: center; font-size: 1.05rem; font-weight: 700; }
         .pdc-my-report .pdc-activity-group { margin-top: 0.75rem; }
         .pdc-my-report .pdc-activity-group:first-child { margin-top: 0; }
         .pdc-my-report .pdc-activity-group-title { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; padding: 0.35rem 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #285854; border-bottom: 1px solid #e5e7eb; }
