@@ -11,7 +11,7 @@
     $periodTitle = $data['period_label'] ?? ($data['week_start']->format('d.m').' - '.$data['week_end']->format('d.m.Y'));
 @endphp
 
-<div>
+<x-filament-widgets::widget>
 <style>
     .pdc-team-overview { display: grid; gap: 1rem; }
     .pdc-team-overview .pdc-team-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; }
@@ -193,4 +193,4 @@
         </div>
     </div>
 </x-filament::section>
-</div>
+</x-filament-widgets::widget>

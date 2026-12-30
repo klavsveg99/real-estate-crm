@@ -254,12 +254,7 @@ class CrmPropertyResource extends Resource
                                 ->label('Komisijas saņemšanas datums')
                                 ->native(false)
                                 ->displayFormat('d.m.Y')
-                                ->default(fn (): string => now()->toDateString())
-                                ->required(fn (Get $get): bool => $get('status') === 'sold')
-                                ->helperText('Ja komisija saņemta vēlāk, nomaini datumu.')
-                                ->validationMessages([
-                                    'required' => 'Komisijas saņemšanas datums ir obligāts, atzīmējot īpašumu kā pārdotu.',
-                                ]),
+                                ->helperText('Ja neievadīsi, saglabāsies pārdošanas datums. Ja komisija saņemta vēlāk, nomaini datumu.'),
                             Forms\Components\TextInput::make('agent_commission_percent')
                                 ->label('Aģenta daļa (%)')
                                 ->numeric()
@@ -859,8 +854,7 @@ class CrmPropertyResource extends Resource
                                 ->displayFormat('d.m.Y')
                                 ->default(fn (CrmProperty $record): string => $record->commission_received_at?->toDateString() ?? now()->toDateString())
                                 ->visible(fn (Get $get): bool => $get('status') === 'sold')
-                                ->required(fn (Get $get): bool => $get('status') === 'sold')
-                                ->helperText('Ja komisija saņemta vēlāk, nomaini datumu.'),
+                                ->helperText('Ja neievadīsi, saglabāsies pārdošanas datums. Ja komisija saņemta vēlāk, nomaini datumu.'),
                             Forms\Components\TextInput::make('agent_commission_percent')
                                 ->label('Aģenta daļa (%)')
                                 ->numeric()
@@ -1101,9 +1095,8 @@ class CrmPropertyResource extends Resource
                                 ->label('Komisijas saņemšanas datums')
                                 ->native(false)
                                 ->displayFormat('d.m.Y')
-                                ->default(fn (): string => now()->toDateString())
                                 ->visible(fn (Get $get): bool => $get('status') === 'sold')
-                                ->required(fn (Get $get): bool => $get('status') === 'sold'),
+                                ->helperText('Ja neievadīsi, saglabāsies pārdošanas datums.'),
                             Forms\Components\TextInput::make('agent_commission_percent')
                                 ->label('Aģenta daļa (%)')
                                 ->numeric()

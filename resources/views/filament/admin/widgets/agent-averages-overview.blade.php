@@ -3,7 +3,7 @@
     $colorLabels = ['green' => 'Virs tempa', 'yellow' => 'Nedaudz zem tempa', 'red' => 'Būtiski zem tempa'];
 @endphp
 
-<div>
+<x-filament-widgets::widget>
 <style>
     .pdc-averages { display: grid; gap: 0.75rem; }
     .pdc-averages .pdc-muted { font-size: 0.76rem; color: #6b7280; }
@@ -76,4 +76,4 @@
         </div>
     </div>
 </x-filament::section>
-</div>
+</x-filament-widgets::widget>

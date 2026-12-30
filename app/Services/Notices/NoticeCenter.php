@@ -722,11 +722,21 @@ class NoticeCenter
             ->orderByDesc('week_start')
             ->first();
 
-        if ($report && is_array($report->record_events)) {
-            foreach ($report->record_events as $eventKey => $event) {
-                $key = 'personal_record:'.$report->id.':'.$eventKey;
-                if ($dismissals->has($key)) {
-                    continue;
+        $recordEvents = $report?->record_events;
+        if (is_array($recordEvents) && $recordEvents !== []) {
+            $key = 'personal_record:'.$report->id;
+            if (! $dismissals->has($key)) {
+                $first = reset($recordEvents);
+                $otherLabels = collect($recordEvents)->pluck('label')->filter()->values()->slice(1);
+
+                $fields = [
+                    ['label' => 'Rekords', 'value' => (string) ($first['label'] ?? '')],
+                    ['label' => 'Rezultāts', 'value' => (string) ($first['value'] ?? '')],
+                    ['label' => 'Iepriekš', 'value' => (string) ($first['previous'] ?? '0')],
+                ];
+
+                if ($otherLabels->isNotEmpty()) {
+                    $fields[] = ['label' => 'Citi rekordi', 'value' => Str::limit($otherLabels->implode(', '), 90)];
                 }
 
                 $notices[] = [
@@ -737,11 +747,7 @@ class NoticeCenter
                     'urgent' => false,
                     'title' => 'Jauns personīgais rekords!',
                     'url' => MyReport::getUrl(),
-                    'fields' => [
-                        ['label' => 'Rekords', 'value' => (string) ($event['label'] ?? '')],
-                        ['label' => 'Rezultāts', 'value' => (string) ($event['value'] ?? '')],
-                        ['label' => 'Iepriekš', 'value' => (string) ($event['previous'] ?? '0')],
-                    ],
+                    'fields' => $fields,
                 ];
             }
         }

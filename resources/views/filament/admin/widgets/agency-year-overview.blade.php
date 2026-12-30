@@ -37,7 +37,7 @@
     $sparkMax = fn (array $values): float => max(1, max($values ?: [0]));
 @endphp
 
-<div>
+<x-filament-widgets::widget>
 <style>
     .pdc-year-overview { display: grid; gap: 1rem; }
     .pdc-year-overview .pdc-year-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; }
@@ -53,7 +53,7 @@
     .dark .pdc-year-overview .pdc-kpi-card { background: #111827; border-color: #27303a; }
     .pdc-year-overview .pdc-kpi-label { font-size: 0.78rem; font-weight: 600; color: #6b7280; }
     .dark .pdc-year-overview .pdc-kpi-label { color: #9ca3af; }
-    .pdc-year-overview .pdc-kpi-value { margin-top: 0.35rem; font-size: 1.65rem; font-weight: 800; color: #111827; line-height: 1.1; }
+    .pdc-year-overview .pdc-kpi-value { margin-top: 0.35rem; font-size: 1.45rem; font-weight: 800; color: #111827; line-height: 1.15; white-space: nowrap; }
     .dark .pdc-year-overview .pdc-kpi-value { color: #f3f4f6; }
     .pdc-year-overview .pdc-kpi-sub { margin-top: 0.25rem; font-size: 0.78rem; color: #6b7280; display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
     .dark .pdc-year-overview .pdc-kpi-sub { color: #9ca3af; }
@@ -224,4 +224,4 @@
         </div>
     </div>
 </x-filament::section>
-</div>
+</x-filament-widgets::widget>
