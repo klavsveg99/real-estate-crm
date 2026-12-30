@@ -134,29 +134,31 @@ class CrmProperty extends Model
                     // Pārdots → pārdošanas datums ir brīdis, kad statuss
                     // mainīts (atkārtoti pārdodot, datums tiek atjaunots).
                     $property->sold_at = now();
-
-                    // Komisijas saņemšanas datums obligāti jābūt aizpildītam.
-                    // Ja to neievadīja, noklusējums ir pārdošanas datums.
-                    if (blank($property->commission_received_at)) {
-                        $property->commission_received_at = $property->sold_at->toDateString();
-                    }
-
-                    // Aģenta daļas procentu automātiski piedāvā no spēkā esošā
-                    // līmeņa; administratora manuāli ievadīto vērtību nepārrakstām.
-                    if (blank($property->agent_commission_percent) && $property->owner_user_id) {
-                        $owner = User::find($property->owner_user_id);
-
-                        if ($owner) {
-                            $property->agent_commission_percent = app(AgentReportingService::class)
-                                ->effectivePercentFor($owner, $property->commission_received_at);
-                        }
-                    }
                 } else {
                     // Statuss mainīts prom no "Pārdots" - noņemam pārdošanas
                     // datumu, lai īpašums vairs neparādās pārdošanas
                     // statistikā un "Ātrākais pārdošanas cikls" kategorijā.
                     $property->sold_at = null;
                     $property->commission_received_at = null;
+                }
+            }
+
+            if ($property->status === 'sold') {
+                // Komisijas saņemšanas datums obligāti jābūt aizpildītam.
+                // Ja to neievadīja, noklusējums ir pārdošanas datums.
+                if (blank($property->commission_received_at)) {
+                    $property->commission_received_at = ($property->sold_at ?? now())->toDateString();
+                }
+
+                // Aģenta daļas procentu automātiski piedāvā no spēkā esošā
+                // līmeņa; administratora manuāli ievadīto vērtību nepārrakstām.
+                if (blank($property->agent_commission_percent) && $property->owner_user_id) {
+                    $owner = User::find($property->owner_user_id);
+
+                    if ($owner) {
+                        $property->agent_commission_percent = app(AgentReportingService::class)
+                            ->effectivePercentFor($owner, $property->commission_received_at);
+                    }
                 }
             }
             // Cena vai statuss mainīts → atiestata 45 dienu atgādinājuma
