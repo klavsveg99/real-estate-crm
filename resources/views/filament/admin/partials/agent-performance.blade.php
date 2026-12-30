@@ -215,7 +215,7 @@
             @if ($nextTier && $portfolioBenefit)
                 <div class="pdc-muted" style="margin-top:0.35rem;">
                     @if ($portfolioBenefit['has_data'])
-                        Ieguvums no tava portfeļa: {{ $portfolioBenefit['active_count'] }} aktīvi objekti par {{ $money($portfolioBenefit['portfolio_value']) }},
+                        Ieguvums no portfeļa: {{ $portfolioBenefit['active_count'] }} {{ $portfolioBenefit['active_count'] === 1 ? 'aktīvs objekts' : 'aktīvi objekti' }} par {{ $money($portfolioBenefit['portfolio_value']) }},
                         aptuvenā komisija {{ $money($portfolioBenefit['estimated_commission'], 2) }} ({{ number_format($portfolioBenefit['rate_percent'], 1, ',', ' ') }}%).
                         Nākamais līmenis no šī portfeļa dos <strong>+{{ $money($portfolioBenefit['extra_eur'], 2) }}</strong> vairāk.
                     @else

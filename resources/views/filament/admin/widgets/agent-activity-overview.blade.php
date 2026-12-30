@@ -60,6 +60,8 @@
     .dark .pdc-team-overview .pdc-mini-progress { background: #27303a; }
     .pdc-team-overview .pdc-mini-progress span { display: block; height: 100%; background: #285854; border-radius: 999px; }
     .pdc-team-overview .pdc-main-col { font-weight: 700; }
+    .pdc-team-overview .pdc-panel-heading { font-size: 0.82rem; font-weight: 600; color: #374151; }
+    .dark .pdc-team-overview .pdc-panel-heading { color: #e5e7eb; }
     .pdc-team-overview .pdc-company-weekly { padding: 0.65rem 0.75rem; border: 1px solid #e5e7eb; border-radius: 0.65rem; background: #fafafa; }
     .dark .pdc-team-overview .pdc-company-weekly { background: #111827; border-color: #27303a; }
     .pdc-team-overview .pdc-company-weekly-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
