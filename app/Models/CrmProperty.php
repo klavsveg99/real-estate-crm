@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Services\AgentReports\AgentReportingService;
 use App\Services\AuditLogger;
 use App\Services\Clients\ClientStatusSync;
 use Illuminate\Database\Eloquent\Builder;
@@ -59,7 +60,8 @@ class CrmProperty extends Model
         'lead_source', 'lead_source_name', 'lead_source_commission', 'beds', 'baths',
         'size_m2', 'land_m2', 'kadastra_nr', 'city', 'address', 'zip',
         'lat', 'lng', 'owner_user_id', 'sort_order',
-        'final_price_eur', 'commission_eur', 'sold_at', 'ai_notes', 'ai_result', 'legal_data',
+        'final_price_eur', 'commission_eur', 'agent_commission_percent', 'sold_at', 'commission_received_at',
+        'ai_notes', 'ai_result', 'legal_data',
     ];
 
     protected $casts = [
@@ -67,8 +69,10 @@ class CrmProperty extends Model
         'price_eur' => 'decimal:2',
         'final_price_eur' => 'decimal:2',
         'commission_eur' => 'decimal:2',
+        'agent_commission_percent' => 'decimal:2',
         'lead_source_commission' => 'decimal:2',
         'sold_at' => 'datetime',
+        'commission_received_at' => 'date',
         'sale_started_at' => 'date',
         'partnership_months' => 'integer',
         'price_status_changed_at' => 'datetime',
@@ -130,11 +134,29 @@ class CrmProperty extends Model
                     // Pārdots → pārdošanas datums ir brīdis, kad statuss
                     // mainīts (atkārtoti pārdodot, datums tiek atjaunots).
                     $property->sold_at = now();
+
+                    // Komisijas saņemšanas datums obligāti jābūt aizpildītam.
+                    // Ja to neievadīja, noklusējums ir pārdošanas datums.
+                    if (blank($property->commission_received_at)) {
+                        $property->commission_received_at = $property->sold_at->toDateString();
+                    }
+
+                    // Aģenta daļas procentu automātiski piedāvā no spēkā esošā
+                    // līmeņa; administratora manuāli ievadīto vērtību nepārrakstām.
+                    if (blank($property->agent_commission_percent) && $property->owner_user_id) {
+                        $owner = User::find($property->owner_user_id);
+
+                        if ($owner) {
+                            $property->agent_commission_percent = app(AgentReportingService::class)
+                                ->effectivePercentFor($owner, $property->commission_received_at);
+                        }
+                    }
                 } else {
                     // Statuss mainīts prom no "Pārdots" - noņemam pārdošanas
                     // datumu, lai īpašums vairs neparādās pārdošanas
                     // statistikā un "Ātrākais pārdošanas cikls" kategorijā.
                     $property->sold_at = null;
+                    $property->commission_received_at = null;
                 }
             }
             // Cena vai statuss mainīts → atiestata 45 dienu atgādinājuma
@@ -285,6 +307,23 @@ class CrmProperty extends Model
         }
 
         return round($comm / $final * 100, 2);
+    }
+
+    /** Vai šis pārdotais objekts pārspēja aģenta iepriekšējo cenas rekordu. */
+    public function isNewPriceRecord(): bool
+    {
+        if ($this->status !== 'sold' || ! $this->owner_user_id || (float) $this->final_price_eur <= 0) {
+            return false;
+        }
+
+        $previousMax = (float) static::query()
+            ->where('owner_user_id', $this->owner_user_id)
+            ->where('status', 'sold')
+            ->whereKeyNot($this->getKey())
+            ->whereNotNull('final_price_eur')
+            ->max('final_price_eur');
+
+        return $previousMax > 0 && (float) $this->final_price_eur > $previousMax;
     }
 
     public function getPartnershipLabelAttribute(): string

@@ -6,6 +6,7 @@ namespace App\Filament\Admin\Widgets;
 
 use App\Filament\Admin\Resources\CrmPropertyResource;
 use App\Models\CrmProperty;
+use App\Services\AgentReports\AgentReportingService;
 use Filament\Tables;
 use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Table;
@@ -90,6 +91,12 @@ class AgentSoldPropertiesTable extends TableWidget
                     ->placeholder('Nav ievadīts')
                     ->color(fn ($state): ?string => $state === null ? 'warning' : null),
 
+                Tables\Columns\TextColumn::make('commission_received_at')
+                    ->label('Komisija saņemta')
+                    ->date('d.m.Y')
+                    ->placeholder('Nav ievadīts')
+                    ->toggleable(isToggledHiddenByDefault: true),
+
                 Tables\Columns\TextColumn::make('final_price_eur')
                     ->label('Pārdošanas cena')
                     ->money('EUR')
@@ -119,7 +126,7 @@ class AgentSoldPropertiesTable extends TableWidget
                     ),
 
                 Tables\Columns\TextColumn::make('commission_percent')
-                    ->label('Aģenta %')
+                    ->label('Komisija %')
                     ->state(fn (CrmProperty $record): ?float => $record->commission_percent)
                     ->formatStateUsing(fn ($state): ?string => $state === null
                         ? null
@@ -127,6 +134,30 @@ class AgentSoldPropertiesTable extends TableWidget
                     ->alignEnd()
                     ->placeholder('Nav ievadīts')
                     ->color(fn ($state): ?string => $state === null ? 'warning' : null),
+
+                Tables\Columns\TextColumn::make('agent_commission_percent')
+                    ->label('Aģenta daļa')
+                    ->state(fn (CrmProperty $record): ?float => $record->agent_commission_percent !== null
+                        ? (float) $record->agent_commission_percent
+                        : ($record->owner ? app(AgentReportingService::class)->effectivePercentFor($record->owner, $record->commission_received_at) : null))
+                    ->formatStateUsing(fn ($state): ?string => $state === null
+                        ? null
+                        : number_format((float) $state, 2, ',', ' ').' %')
+                    ->alignEnd()
+                    ->placeholder('-'),
+
+                Tables\Columns\TextColumn::make('agent_commission_amount')
+                    ->label('Aģenta komisija')
+                    ->state(function (CrmProperty $record): ?float {
+                        $percent = $record->agent_commission_percent !== null
+                            ? (float) $record->agent_commission_percent
+                            : ($record->owner ? app(AgentReportingService::class)->effectivePercentFor($record->owner, $record->commission_received_at) : null);
+
+                        return $percent === null ? null : round((float) $record->commission_eur * $percent / 100, 2);
+                    })
+                    ->money('EUR')
+                    ->alignEnd()
+                    ->placeholder('-'),
             ])
             ->filters([
                 Tables\Filters\SelectFilter::make('lead_source')

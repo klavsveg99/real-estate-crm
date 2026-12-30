@@ -17,7 +17,8 @@ The CRM runs the day-to-day agency workflow: properties, sellers and buyers, lea
 - **Marketing documents**: printable property flyers and AI-assisted listing descriptions (Gemini or OpenAI).
 - **Lawyer documents**: pre-filled document packages sent to a selected executor.
 - **Knowledge base**: courses, articles, assignments, progress tracking and recaps for agents and students.
-- **Dashboard**: agency stats, top agents, category leaders, commission trends, sold properties, activity feed and today's priorities.
+- **Dashboard**: agency stats, annual sales overview with year-over-year comparison, agent weekly activity and average activity level, top agents, category leaders, commission trends, sold properties, activity feed and today's priorities.
+- **Weekly agent reports and points**: agents submit a Friday-Sunday report with an auto-filled new-partnership and deal count, 20 lead activities with automatic points, Klienti/Pārdošana/Mārketings category results, monthly commission tiers, personal records, streaks and celebrations. Admins can review, edit and reject activity rows with an audit trail, and manage activities and point values.
 - **Administration**: users and roles, executors, email settings, audit log, soft deletes, GDPR export/erase and automated backups.
 
 ### Public frontend API
@@ -126,6 +127,7 @@ The most relevant environment variables:
 | `php artisan pdc:optimize-images` | Downscale images and rebuild preview variants |
 | `php artisan pdc:scrape-property-searches` | Queue due saved searches |
 | `php artisan pdc:send-greetings` | Send birthday, name-day and holiday greetings |
+| `php artisan pdc:weekly-report-missed-email` | Email agents who missed the previous weekly report deadline |
 | `php artisan pdc:sync-client-statuses` | Recalculate client statuses and missing birth dates |
 | `php artisan pdc:gdpr-purge` | Hard-delete clients erased more than 30 days ago |
 | `php artisan pdc:sync-wpforms` | Import historical WPForms entries (legacy) |
@@ -139,6 +141,7 @@ Scheduled work is defined in `routes/console.php`:
 | Daily 00:05 | Uploaded-files backup |
 | Daily 03:30 | Client status sync |
 | Daily 09:00 | Automated client greetings |
+| Monday 10:00 | Missed weekly report email to agents |
 
 On shared hosting there is no long-running worker. Point the hosting cron at `php artisan pdc:cron` every minute; it runs the scheduler and drains the queue with a time limit.
 

@@ -44,11 +44,7 @@ class CommissionTrend extends ChartWidget
                 continue;
             }
             $key = $at->format('Y-m');
-            // External lead => agency reserves 20% of commission for the agent/lead
             $commission = (float) $property->commission_eur;
-            if ($property->lead_source === 'external') {
-                $commission = $commission * 0.2;
-            }
             $monthly[$key] = ($monthly[$key] ?? 0) + $commission;
         }
 

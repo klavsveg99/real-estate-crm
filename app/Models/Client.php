@@ -27,7 +27,7 @@ class Client extends Model
         'phone', 'email', 'personas_kods', 'birth_date', 'birthday_greeted_at',
         'address', 'bank_account', 'source', 'status', 'follow_up_at', 'follow_up_note',
         'gdpr_consent_at', 'greetings_enabled',
-        'gdpr_erased_at', 'notes_md', 'owner_user_id',
+        'gdpr_erased_at', 'notes_md', 'owner_user_id', 'created_by_user_id',
         'buyer_property_types', 'buyer_locations', 'buyer_budget_min', 'buyer_budget_max',
         'buyer_area_min', 'buyer_area_max', 'buyer_bank_financing', 'buyer_bank_approved',
         'buyer_extra_wishes', 'buyer_status', 'buyer_consent_at',
@@ -295,6 +295,12 @@ class Client extends Model
 
     protected static function booted(): void
     {
+        static::creating(function (Client $client): void {
+            if (blank($client->created_by_user_id) && auth()->check()) {
+                $client->created_by_user_id = auth()->id();
+            }
+        });
+
         // Dzimšanas datumu iegūstam no personas koda (DDMMYY-XXXXX), ja tas
         // vēl nav norādīts. Jau esošu datumu nepārrakstām.
         static::saving(function (Client $client): void {
@@ -347,6 +353,11 @@ class Client extends Model
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'owner_user_id');
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by_user_id');
     }
 
     public function properties(): BelongsToMany

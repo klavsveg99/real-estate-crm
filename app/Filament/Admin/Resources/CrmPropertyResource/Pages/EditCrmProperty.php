@@ -176,9 +176,18 @@ class EditCrmProperty extends EditRecord
             return;
         }
 
-        // Svinību animācija (konfeti + "Īpašums pārdots") abos ceļos:
-        // gan šeit, gan ātrajā darbībā "Pārdots".
-        $this->dispatch('pdc-property-sold', title: $record->title);
+        // Svinību animācija (konfeti). Ja pārspēts aģenta cenas rekords,
+        // rāda lielāko rekordu svinību, citādi parasto "Pārdots".
+        if ($record->isNewPriceRecord()) {
+            $this->dispatch(
+                'pdc-celebration',
+                type: 'record',
+                title: 'Jauns rekords! Tavs dārgākais pārdotais objekts',
+                subtitle: number_format((float) $record->final_price_eur, 0, ',', ' ').' € - '.$record->title,
+            );
+        } else {
+            $this->dispatch('pdc-property-sold', title: $record->title);
+        }
 
         if ($record->clients()->wherePivot('relation', 'buyer')->exists()) {
             return;

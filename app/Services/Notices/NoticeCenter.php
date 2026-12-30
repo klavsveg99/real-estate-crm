@@ -4,15 +4,20 @@ declare(strict_types=1);
 
 namespace App\Services\Notices;
 
+use App\Filament\Admin\Pages\MyReport;
 use App\Filament\Admin\Resources\ClientResource;
 use App\Filament\Admin\Resources\CrmPropertyResource;
+use App\Filament\Admin\Resources\UserResource;
+use App\Filament\Admin\Resources\WeeklyReportResource;
 use App\Filament\Admin\Resources\WpformEntryResource;
+use App\Models\AgentWeeklyReport;
 use App\Models\Client;
 use App\Models\CrmProperty;
 use App\Models\KnowledgeComment;
 use App\Models\NotificationDismissal;
 use App\Models\User;
 use App\Models\WpformEntry;
+use App\Services\AgentReports\AgentReportingService;
 use App\Services\Buyers\BuyerMatcher;
 use App\Support\PhoneFormat;
 use Illuminate\Support\Collection;
@@ -69,6 +74,10 @@ class NoticeCenter
             $this->formSubmissionNotices($user, $dismissals),
             $this->knowledgeCommentNotices($user, $dismissals),
             $this->buyerMatchNotices($user, $dismissals),
+            $this->weeklyReportReminders($user, $dismissals),
+            $this->weeklyReportSummaries($user, $dismissals),
+            $this->tierReachedNotices($user, $dismissals),
+            $this->personalRecordNotices($user, $dismissals),
         ));
     }
 
@@ -475,6 +484,304 @@ class NoticeCenter
             'budget' => (string) ($client->buyer_budget_max ?? ''),
             'properties' => $properties,
         ]));
+    }
+
+    /**
+     * Piektdien un svētdien (pēc 18:00) atgādina aģentiem par nedēļas
+     * atskaiti. Paziņojumi nāk no viena avota, tāpēc tie paši parādās gan
+     * augšējā labā stūra popupā, gan "Šodien jāizdara".
+     *
+     * @param  Collection<string, NotificationDismissal>  $dismissals
+     * @return array<int, array<string, mixed>>
+     */
+    private function weeklyReportReminders(User $user, Collection $dismissals): array
+    {
+        if (! $user->isAgent()) {
+            return [];
+        }
+
+        $service = app(AgentReportingService::class);
+        $weekStart = $service->currentWeekStart();
+        $weekEnd = $weekStart->copy()->addDays(6)->endOfDay();
+        $open = $weekStart->copy()->addDays(4)->startOfDay();
+
+        if (now()->lt($open) || now()->gt($weekEnd)) {
+            return [];
+        }
+
+        $report = $service->reportFor($user, $weekStart);
+        if ($report?->isSubmitted()) {
+            return [];
+        }
+
+        $late = now()->gte($weekStart->copy()->addDays(6)->setTime(18, 0));
+        $key = 'weekly_report_reminder:'.$weekStart->toDateString().($late ? ':late' : '');
+
+        if ($dismissals->has($key)) {
+            return [];
+        }
+
+        return [[
+            'key' => $key,
+            'type' => 'Nedēļas atskaite',
+            'type_color' => 'gray',
+            'icon' => $late ? 'heroicon-o-exclamation-triangle' : 'heroicon-o-clipboard-document-check',
+            'urgent' => $late,
+            'title' => $late ? 'Atgādinājums: iesniedz nedēļas atskaiti' : 'Aizpildi nedēļas atskaiti',
+            'url' => MyReport::getUrl(),
+            'fields' => array_values(array_filter([
+                ['label' => 'Nedēļa', 'value' => $weekStart->format('d.m').' - '.$weekStart->copy()->addDays(6)->format('d.m.Y')],
+                ['label' => 'Termiņš', 'value' => 'Svētdien, 23:59'],
+                $late ? ['label' => 'Atlikušais laiks', 'value' => 'Līdz šodienas 23:59'] : null,
+            ])),
+        ]];
+    }
+
+    /**
+     * Pirmdienas kopsavilkums aģentam un administratoriem (tikai CRM).
+     *
+     * @param  Collection<string, NotificationDismissal>  $dismissals
+     * @return array<int, array<string, mixed>>
+     */
+    private function weeklyReportSummaries(User $user, Collection $dismissals): array
+    {
+        if (! now()->isMonday() || $user->isPhoto() || $user->isStudent()) {
+            return [];
+        }
+
+        $service = app(AgentReportingService::class);
+        $weekStart = $service->currentWeekStart()->copy()->subWeek();
+
+        if ($user->isAgent()) {
+            $key = 'weekly_report_summary:'.$weekStart->toDateString();
+            if ($dismissals->has($key)) {
+                return [];
+            }
+
+            $report = $service->reportFor($user, $weekStart);
+            $previousReport = $service->reportFor($user, $weekStart->copy()->subWeek());
+            $points = $report?->isSubmitted() ? $service->reportPoints($report) : 0;
+            $previousPoints = $previousReport?->isSubmitted() ? $service->reportPoints($previousReport) : 0;
+
+            return [[
+                'key' => $key,
+                'type' => 'Nedēļas kopsavilkums',
+                'type_color' => 'gray',
+                'icon' => 'heroicon-o-chart-bar',
+                'urgent' => false,
+                'title' => $report?->isSubmitted() ? 'Pagājušās nedēļas rezultāti' : 'Nedēļas atskaite nav iesniegta',
+                'url' => MyReport::getUrl(['week' => $weekStart->toDateString()]),
+                'fields' => $report?->isSubmitted() ? [
+                    ['label' => 'Punkti', 'value' => (string) $points],
+                    ['label' => 'Jaunas sadarbības', 'value' => (string) $report->new_partnerships],
+                    ['label' => 'Darījumi', 'value' => (string) $report->deals],
+                    ['label' => 'Pret iepriekšējo nedēļu', 'value' => ($points - $previousPoints >= 0 ? '+' : '').($points - $previousPoints)],
+                ] : [
+                    ['label' => 'Nedēļa', 'value' => $weekStart->format('d.m').' - '.$weekStart->copy()->addDays(6)->format('d.m.Y')],
+                    ['label' => 'Statuss', 'value' => 'Nav iesniegts'],
+                ],
+            ]];
+        }
+
+        if (! $user->can('manage')) {
+            return [];
+        }
+
+        $key = 'weekly_report_summary_admin:'.$weekStart->toDateString();
+        if ($dismissals->has($key)) {
+            return [];
+        }
+
+        $rows = $service->weekTeamRows($weekStart);
+
+        return [[
+            'key' => $key,
+            'type' => 'Nedēļas kopsavilkums',
+            'type_color' => 'gray',
+            'icon' => 'heroicon-o-chart-bar',
+            'urgent' => false,
+            'title' => 'Aģentu nedēļas kopsavilkums',
+            'url' => WeeklyReportResource::getUrl('index'),
+            'fields' => [
+                ['label' => 'Nedēļa', 'value' => $weekStart->format('d.m').' - '.$weekStart->copy()->addDays(6)->format('d.m.Y')],
+                ['label' => 'Iesnieguši', 'value' => $rows['submitted_count'].' / '.$rows['agent_count']],
+                ['label' => 'Punkti kopā', 'value' => (string) $rows['totals']['points']],
+                ['label' => 'Jaunas sadarbības', 'value' => (string) $rows['totals']['new_partnerships']],
+                ['label' => 'Darījumi', 'value' => (string) $rows['totals']['deals']],
+            ],
+        ]];
+    }
+
+    /**
+     * Sasniegtais mēneša līmenis: aģentam un administratoriem.
+     *
+     * @param  Collection<string, NotificationDismissal>  $dismissals
+     * @return array<int, array<string, mixed>>
+     */
+    private function tierReachedNotices(User $user, Collection $dismissals): array
+    {
+        if ($user->isPhoto() || $user->isStudent()) {
+            return [];
+        }
+
+        $service = app(AgentReportingService::class);
+        $month = now()->format('Y-m');
+        $notices = [];
+
+        if ($user->isAgent()) {
+            $points = $service->monthPoints($user, now()->year, now()->month);
+
+            foreach ([1000 => 'gold', 500 => 'silver'] as $threshold => $level) {
+                if ($points < $threshold) {
+                    continue;
+                }
+
+                $key = 'tier_reached:'.$month.':'.$level;
+                if ($dismissals->has($key)) {
+                    break;
+                }
+
+                $label = $level === 'gold' ? 'Zelta' : 'Sudraba';
+                $percent = $level === 'gold' ? '60%' : '55%';
+
+                $notices[] = [
+                    'key' => $key,
+                    'type' => 'Līmenis',
+                    'type_color' => 'gray',
+                    'icon' => 'heroicon-o-trophy',
+                    'urgent' => false,
+                    'title' => 'Sasniegts '.$label.' līmenis',
+                    'url' => MyReport::getUrl(),
+                    'fields' => [
+                        ['label' => 'Punkti šomēnes', 'value' => (string) $points],
+                        ['label' => 'Nākamajā mēnesī', 'value' => $percent.' no komisijas'],
+                    ],
+                ];
+
+                break;
+            }
+
+            return $notices;
+        }
+
+        if (! $user->can('manage')) {
+            return [];
+        }
+
+        foreach ($service->activeAgents() as $agent) {
+            $points = $service->monthPoints($agent, now()->year, now()->month);
+
+            $level = $points >= 1000 ? 'gold' : ($points >= 500 ? 'silver' : null);
+            if ($level === null) {
+                continue;
+            }
+
+            $key = 'admin_tier_reached:'.$agent->id.':'.$month.':'.$level;
+            if ($dismissals->has($key)) {
+                continue;
+            }
+
+            $label = $level === 'gold' ? 'Zelta' : 'Sudraba';
+            $percent = $level === 'gold' ? '60%' : '55%';
+
+            $notices[] = [
+                'key' => $key,
+                'type' => 'Līmenis',
+                'type_color' => 'gray',
+                'icon' => 'heroicon-o-trophy',
+                'urgent' => false,
+                'title' => $agent->name,
+                'url' => UserResource::getUrl('view', ['record' => $agent]),
+                'fields' => [
+                    ['label' => 'Sasniegts', 'value' => $label.' līmenis'],
+                    ['label' => 'Punkti šomēnes', 'value' => (string) $points],
+                    ['label' => 'Nākamajā mēnesī', 'value' => $percent.' no komisijas'],
+                ],
+            ];
+        }
+
+        return $notices;
+    }
+
+    /**
+     * Jauni personīgie rekordi no pēdējās iesniegtās atskaites.
+     *
+     * @param  Collection<string, NotificationDismissal>  $dismissals
+     * @return array<int, array<string, mixed>>
+     */
+    private function personalRecordNotices(User $user, Collection $dismissals): array
+    {
+        if (! $user->isAgent()) {
+            return [];
+        }
+
+        $notices = [];
+        $report = AgentWeeklyReport::query()
+            ->where('user_id', $user->id)
+            ->whereNotNull('submitted_at')
+            ->orderByDesc('week_start')
+            ->first();
+
+        if ($report && is_array($report->record_events)) {
+            foreach ($report->record_events as $eventKey => $event) {
+                $key = 'personal_record:'.$report->id.':'.$eventKey;
+                if ($dismissals->has($key)) {
+                    continue;
+                }
+
+                $notices[] = [
+                    'key' => $key,
+                    'type' => 'Rekords',
+                    'type_color' => 'gray',
+                    'icon' => 'heroicon-o-trophy',
+                    'urgent' => false,
+                    'title' => 'Jauns personīgais rekords!',
+                    'url' => MyReport::getUrl(),
+                    'fields' => [
+                        ['label' => 'Rekords', 'value' => (string) ($event['label'] ?? '')],
+                        ['label' => 'Rezultāts', 'value' => (string) ($event['value'] ?? '')],
+                        ['label' => 'Iepriekš', 'value' => (string) ($event['previous'] ?? '0')],
+                    ],
+                ];
+            }
+        }
+
+        $property = CrmProperty::query()
+            ->where('owner_user_id', $user->id)
+            ->where('status', 'sold')
+            ->whereNotNull('sold_at')
+            ->orderByDesc('sold_at')
+            ->orderByDesc('id')
+            ->first();
+
+        if ($property && $property->sold_at && $property->sold_at->gte(now()->subDays(14)) && $property->isNewPriceRecord()) {
+            $key = 'price_record:'.$property->id;
+            if (! $dismissals->has($key)) {
+                $previousMax = (float) CrmProperty::query()
+                    ->where('owner_user_id', $user->id)
+                    ->where('status', 'sold')
+                    ->whereKeyNot($property->id)
+                    ->whereNotNull('final_price_eur')
+                    ->max('final_price_eur');
+
+                $notices[] = [
+                    'key' => $key,
+                    'type' => 'Rekords',
+                    'type_color' => 'gray',
+                    'icon' => 'heroicon-o-trophy',
+                    'urgent' => false,
+                    'title' => 'Jauns personīgais rekords!',
+                    'url' => CrmPropertyResource::getUrl('view', ['record' => $property]),
+                    'fields' => [
+                        ['label' => 'Dārgākais pārdotais objekts', 'value' => number_format((float) $property->final_price_eur, 0, ',', ' ').' €'],
+                        ['label' => 'Iepriekš', 'value' => number_format($previousMax, 0, ',', ' ').' €'],
+                        ['label' => 'Objekts', 'value' => $property->title],
+                    ],
+                ];
+            }
+        }
+
+        return $notices;
     }
 
     /**

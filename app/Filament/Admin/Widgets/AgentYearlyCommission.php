@@ -10,6 +10,7 @@ use Filament\Tables;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
 use Illuminate\Database\Eloquent\Model as EloquentModel;
+use Illuminate\Support\Facades\Storage;
 
 class AgentYearlyCommission extends BaseWidget
 {
@@ -46,7 +47,7 @@ class AgentYearlyCommission extends BaseWidget
                     ->label('')
                     ->circular()
                     ->defaultImageUrl(asset('images/no-photo.svg'))
-                    ->getStateUsing(fn ($record) => $record['avatar'] ? \Illuminate\Support\Facades\Storage::disk('public')->url($record['avatar']) : null)
+                    ->getStateUsing(fn ($record) => $record['avatar'] ? Storage::disk('public')->url($record['avatar']) : null)
                     ->height(36)
                     ->width(36),
 
@@ -108,9 +109,6 @@ class AgentYearlyCommission extends BaseWidget
                 $byUser[$userId] = ['count' => 0, 'commission' => 0.0, 'final_price' => 0.0];
             }
             $c = (float) $property->commission_eur;
-            if ($property->lead_source === 'external') {
-                $c = $c * 0.2;
-            }
             $byUser[$userId]['count']++;
             $byUser[$userId]['commission'] += $c;
             $byUser[$userId]['final_price'] += (float) $property->final_price_eur;

@@ -38,4 +38,18 @@ class CreateClient extends CreateRecord
 
         return $data;
     }
+
+    protected function afterCreate(): void
+    {
+        if (! auth()->user()?->isAgent()) {
+            return;
+        }
+
+        $this->dispatch(
+            'pdc-celebration',
+            type: 'partnership',
+            title: 'Apsveicam! Jauna sadarbība',
+            subtitle: 'Klients pievienots CRM.',
+        );
+    }
 }

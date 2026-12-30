@@ -449,6 +449,10 @@
     </x-filament::section>
     @endif
 
+    @if ($isAgent)
+        @include('filament.admin.partials.agent-performance', ['agent' => $record])
+    @endif
+
     @if ($knowledge !== null)
         @include('filament.admin.resources.user-resource.pages.partials.knowledge-recap', ['knowledge' => $knowledge])
 

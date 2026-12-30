@@ -11,6 +11,7 @@ use App\Filament\Forms\Components\AttachmentsGrid;
 use App\Models\Client;
 use App\Models\CrmProperty;
 use App\Models\EmailLog;
+use App\Services\AgentReports\AgentReportingService;
 use App\Services\Ai\DescriptionGenerator;
 use App\Support\AgentField;
 use Filament\Actions;
@@ -209,7 +210,7 @@ class CrmPropertyResource extends Resource
                                 ->placeholder('Norādi komisiju'),
                         ]),
 
-                    Grid::make(['default' => 1, 'md' => 3])
+                    Grid::make(['default' => 1, 'md' => 2])
                         ->columnSpanFull()
                         ->visible(fn (Get $get): bool => $get('status') === 'sold')
                         ->schema([
@@ -249,6 +250,36 @@ class CrmPropertyResource extends Resource
 
                                     return number_format($percent, 2, ',', ' ').' %';
                                 }),
+                            Forms\Components\DatePicker::make('commission_received_at')
+                                ->label('Komisijas saņemšanas datums')
+                                ->native(false)
+                                ->displayFormat('d.m.Y')
+                                ->default(fn (): string => now()->toDateString())
+                                ->required(fn (Get $get): bool => $get('status') === 'sold')
+                                ->helperText('Ja komisija saņemta vēlāk, nomaini datumu.')
+                                ->validationMessages([
+                                    'required' => 'Komisijas saņemšanas datums ir obligāts, atzīmējot īpašumu kā pārdotu.',
+                                ]),
+                            Forms\Components\TextInput::make('agent_commission_percent')
+                                ->label('Aģenta daļa (%)')
+                                ->numeric()
+                                ->minValue(0)
+                                ->maxValue(100)
+                                ->suffix('%')
+                                ->placeholder(fn (Get $get): string => 'Automātiski pēc līmeņa')
+                                ->default(function (?CrmProperty $record): ?float {
+                                    if (! $record) {
+                                        return null;
+                                    }
+
+                                    return $record->agent_commission_percent !== null
+                                        ? (float) $record->agent_commission_percent
+                                        : ($record->owner ? app(AgentReportingService::class)->effectivePercentFor($record->owner, $record->commission_received_at) : null);
+                                })
+                                ->disabled(fn (string $operation): bool => $operation !== 'view' && ! (auth()->user()?->can('manage') ?? false))
+                                ->helperText(fn (?CrmProperty $record): ?string => $record?->owner && $record->agent_commission_percent === null
+                                    ? 'Automātiski piesakās: '.rtrim(rtrim(number_format(app(AgentReportingService::class)->effectivePercentFor($record->owner, $record->commission_received_at), 2, ',', ' '), '0'), ',').' %'
+                                    : null),
                         ]),
 
                     Forms\Components\Select::make('owner_user_id')
@@ -822,6 +853,26 @@ class CrmPropertyResource extends Resource
                                 ->validationMessages([
                                     'required' => 'Komisijas summa ir obligāta, atzīmējot īpašumu kā pārdotu.',
                                 ]),
+                            Forms\Components\DatePicker::make('commission_received_at')
+                                ->label('Komisijas saņemšanas datums')
+                                ->native(false)
+                                ->displayFormat('d.m.Y')
+                                ->default(fn (CrmProperty $record): string => $record->commission_received_at?->toDateString() ?? now()->toDateString())
+                                ->visible(fn (Get $get): bool => $get('status') === 'sold')
+                                ->required(fn (Get $get): bool => $get('status') === 'sold')
+                                ->helperText('Ja komisija saņemta vēlāk, nomaini datumu.'),
+                            Forms\Components\TextInput::make('agent_commission_percent')
+                                ->label('Aģenta daļa (%)')
+                                ->numeric()
+                                ->minValue(0)
+                                ->maxValue(100)
+                                ->suffix('%')
+                                ->placeholder('Automātiski pēc līmeņa')
+                                ->default(fn (CrmProperty $record): ?float => $record->agent_commission_percent !== null
+                                    ? (float) $record->agent_commission_percent
+                                    : ($record->owner ? app(AgentReportingService::class)->effectivePercentFor($record->owner, $record->commission_received_at ?? now()) : null))
+                                ->visible(fn (Get $get): bool => $get('status') === 'sold')
+                                ->disabled(fn (): bool => ! (auth()->user()?->can('manage') ?? false)),
                         ])
                         ->action(function (CrmProperty $record, array $data, $livewire): void {
                             $status = (string) $data['status'];
@@ -850,6 +901,12 @@ class CrmPropertyResource extends Resource
                             if ($status === 'sold') {
                                 $update['final_price_eur'] = $data['final_price_eur'];
                                 $update['commission_eur'] = $data['commission_eur'];
+                                if (filled($data['commission_received_at'] ?? null)) {
+                                    $update['commission_received_at'] = $data['commission_received_at'];
+                                }
+                                if (filled($data['agent_commission_percent'] ?? null)) {
+                                    $update['agent_commission_percent'] = $data['agent_commission_percent'];
+                                }
                             }
 
                             $record->update($update);
@@ -860,7 +917,16 @@ class CrmPropertyResource extends Resource
                                 ->send();
 
                             if ($status === 'sold') {
-                                $livewire->dispatch('pdc-property-sold', title: $record->title);
+                                if ($record->isNewPriceRecord()) {
+                                    $livewire->dispatch(
+                                        'pdc-celebration',
+                                        type: 'record',
+                                        title: 'Jauns rekords! Tavs dārgākais pārdotais objekts',
+                                        subtitle: number_format((float) $record->final_price_eur, 0, ',', ' ').' € - '.$record->title,
+                                    );
+                                } else {
+                                    $livewire->dispatch('pdc-property-sold', title: $record->title);
+                                }
                             }
                         }),
 
@@ -1031,6 +1097,22 @@ class CrmPropertyResource extends Resource
                                 ->validationMessages([
                                     'required' => 'Komisijas summa ir obligāta, atzīmējot īpašumu kā pārdotu.',
                                 ]),
+                            Forms\Components\DatePicker::make('commission_received_at')
+                                ->label('Komisijas saņemšanas datums')
+                                ->native(false)
+                                ->displayFormat('d.m.Y')
+                                ->default(fn (): string => now()->toDateString())
+                                ->visible(fn (Get $get): bool => $get('status') === 'sold')
+                                ->required(fn (Get $get): bool => $get('status') === 'sold'),
+                            Forms\Components\TextInput::make('agent_commission_percent')
+                                ->label('Aģenta daļa (%)')
+                                ->numeric()
+                                ->minValue(0)
+                                ->maxValue(100)
+                                ->suffix('%')
+                                ->placeholder('Automātiski pēc līmeņa')
+                                ->visible(fn (Get $get): bool => $get('status') === 'sold')
+                                ->disabled(fn (): bool => ! (auth()->user()?->can('manage') ?? false)),
                         ])
                         ->action(function (Collection $records, array $data): void {
                             $status = (string) $data['status'];
@@ -1053,6 +1135,12 @@ class CrmPropertyResource extends Resource
                                 if ($status === 'sold') {
                                     $update['final_price_eur'] = $data['final_price_eur'];
                                     $update['commission_eur'] = $data['commission_eur'];
+                                    if (filled($data['commission_received_at'] ?? null)) {
+                                        $update['commission_received_at'] = $data['commission_received_at'];
+                                    }
+                                    if (filled($data['agent_commission_percent'] ?? null)) {
+                                        $update['agent_commission_percent'] = $data['agent_commission_percent'];
+                                    }
                                 }
 
                                 $record->update($update);

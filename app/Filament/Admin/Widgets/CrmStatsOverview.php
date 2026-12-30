@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Widgets;
 
+use App\Filament\Admin\Resources\ClientResource;
+use App\Filament\Admin\Resources\CrmPropertyResource;
 use App\Models\Client;
 use App\Models\CrmProperty;
 use Filament\Widgets\StatsOverviewWidget;
@@ -13,7 +15,7 @@ class CrmStatsOverview extends StatsOverviewWidget
 {
     protected static ?int $sort = 1;
 
-    protected function getColumns(): int | array | null
+    protected function getColumns(): int|array|null
     {
         return [
             'md' => 2,
@@ -37,7 +39,6 @@ class CrmStatsOverview extends StatsOverviewWidget
         $myActiveProperties = CrmProperty::where('status', 'published')
             ->where('owner_user_id', $user?->id)
             ->count();
-
 
         $totalClients = ($isAdmin ? Client::query() : Client::where('owner_user_id', $user?->id))->count();
         $newClientsThisMonth = (($isAdmin ? Client::query() : Client::where('owner_user_id', $user?->id)))
@@ -64,19 +65,19 @@ class CrmStatsOverview extends StatsOverviewWidget
                 ->description('Mani īpašumi: '.$myActiveProperties)
                 ->descriptionIcon('heroicon-o-home')
                 ->color('success')
-                ->url(\App\Filament\Admin\Resources\CrmPropertyResource::getUrl('index')),
+                ->url(CrmPropertyResource::getUrl('index')),
 
             Stat::make($isAdmin ? 'Aktīvie klienti' : 'Mani klienti', $totalClients)
                 ->description('Jauni šomēnes: '.$newClientsThisMonth)
                 ->descriptionIcon('heroicon-o-users')
                 ->color('info')
-                ->url(\App\Filament\Admin\Resources\ClientResource::getUrl('index')),
+                ->url(ClientResource::getUrl('index')),
 
             Stat::make('Šomēnes pārdoti', $monthSoldCount)
                 ->description('Komisija: '.number_format($monthCommission, 2, ',', ' ').' €')
                 ->descriptionIcon('heroicon-o-check-badge')
                 ->color('primary')
-                ->url(\App\Filament\Admin\Resources\CrmPropertyResource::getUrl('index')),
+                ->url(CrmPropertyResource::getUrl('index')),
 
             // Adminam - visi pārdotie; aģentam - tikai paša (soldInRange jau
             // filtrē pēc owner_user_id, kad $isAdmin ir false).
@@ -84,7 +85,7 @@ class CrmStatsOverview extends StatsOverviewWidget
                 ->description($avgDealValue !== null ? 'Kopā šogad: '.number_format($yearFinalValue, 0, ',', ' ').' € ('.$yearCount.' pārdoti)' : 'Nav pārdoto īpašumu šogad')
                 ->descriptionIcon('heroicon-o-banknotes')
                 ->color('secondary')
-                ->url(\App\Filament\Admin\Resources\CrmPropertyResource::getUrl('index')),
+                ->url(CrmPropertyResource::getUrl('index')),
         ];
 
         // Kapitalizācija = pašreizējā kopējā vērtība Pārdošanā esošajiem
@@ -106,7 +107,7 @@ class CrmStatsOverview extends StatsOverviewWidget
             ->descriptionIcon('heroicon-o-calculator')
             ->descriptionColor('secondary')
             ->color('primary')
-            ->url(\App\Filament\Admin\Resources\CrmPropertyResource::getUrl('index'));
+            ->url(CrmPropertyResource::getUrl('index'));
 
         return $stats;
     }
@@ -137,9 +138,6 @@ class CrmStatsOverview extends StatsOverviewWidget
                 continue;
             }
             $c = (float) $property->commission_eur;
-            if ($property->lead_source === 'external') {
-                $c = $c * 0.2;
-            }
             $commission += $c;
             $finalPrice += (float) $property->final_price_eur;
             $count++;
@@ -147,5 +145,4 @@ class CrmStatsOverview extends StatsOverviewWidget
 
         return ['commission' => round($commission, 2), 'final_price' => $finalPrice, 'count' => $count];
     }
-
 }
