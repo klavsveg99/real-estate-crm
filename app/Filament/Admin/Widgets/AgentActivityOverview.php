@@ -26,6 +26,8 @@ class AgentActivityOverview extends Widget
 
     public int $year = 0;
 
+    public string $metric = 'points';
+
     public static function canView(): bool
     {
         return auth()->user()?->can('manage') ?? false;
@@ -83,10 +85,21 @@ class AgentActivityOverview extends Widget
         return $years;
     }
 
+    public function metricOptions(): array
+    {
+        $options = ['points' => 'Punkti'];
+        foreach (AgentReportingService::METRICS as $key => $metric) {
+            $options[$key] = $metric['short'];
+        }
+
+        return $options;
+    }
+
     public function getData(): array
     {
         $service = app(AgentReportingService::class);
         $period = in_array($this->period, ['week', 'month', 'year'], true) ? $this->period : 'week';
+        $metric = array_key_exists($this->metric, $this->metricOptions()) ? $this->metric : 'points';
 
         if ($period === 'month') {
             try {
@@ -109,11 +122,15 @@ class AgentActivityOverview extends Widget
             $funnel = $service->companyFunnel($start, $start->copy()->addDays(6)->endOfDay());
         }
 
+        $endWeek = $period === 'week' ? $start : $service->currentWeekStart();
+
         return [
             'period' => $period,
             'data' => $data,
             'funnel' => $funnel,
             'is_week' => $period === 'week',
+            'metric' => $metric,
+            'company_weekly' => $service->companyWeeklySeries($metric, 12, $endWeek),
         ];
     }
 }

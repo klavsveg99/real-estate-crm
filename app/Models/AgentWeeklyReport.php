@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 class AgentWeeklyReport extends Model
 {
@@ -30,6 +32,13 @@ class AgentWeeklyReport extends Model
         'auto_deals' => 'integer',
         'record_events' => 'array',
     ];
+
+    public function scopeBetweenWeeks(Builder $query, Carbon|string $start, Carbon|string $end): Builder
+    {
+        return $query
+            ->whereDate('week_start', '>=', Carbon::parse($start)->toDateString())
+            ->whereDate('week_start', '<=', Carbon::parse($end)->toDateString());
+    }
 
     public function user(): BelongsTo
     {

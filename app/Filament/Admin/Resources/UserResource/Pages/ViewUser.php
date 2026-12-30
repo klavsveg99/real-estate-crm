@@ -6,8 +6,11 @@ namespace App\Filament\Admin\Resources\UserResource\Pages;
 
 use App\Filament\Admin\Resources\UserResource;
 use App\Models\CrmProperty;
+use App\Services\AgentReports\AgentReportingService;
 use App\Services\KnowledgeRecap;
 use Filament\Actions;
+use Filament\Forms;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Illuminate\Support\Carbon;
 
@@ -55,7 +58,46 @@ class ViewUser extends ViewRecord
 
     protected function getHeaderActions(): array
     {
+        $service = app(AgentReportingService::class);
+
         return [
+            Actions\Action::make('weekly_targets')
+                ->label('Nedēļas mērķi')
+                ->icon('heroicon-o-flag')
+                ->color('gray')
+                ->visible(fn (): bool => (bool) $this->getRecord()?->isAgent())
+                ->form(function () use ($service): array {
+                    $record = $this->getRecord();
+                    $targets = $record ? $service->targetsFor($record) : [];
+
+                    return collect(AgentReportingService::METRICS)
+                        ->map(fn (array $metric, string $key): Forms\Components\TextInput => Forms\Components\TextInput::make($key)
+                            ->label($metric['short'])
+                            ->numeric()
+                            ->integer()
+                            ->minValue(0)
+                            ->default((int) ($targets[$key] ?? 0)))
+                        ->values()
+                        ->all();
+                })
+                ->modalHeading('Nedēļas mērķi')
+                ->modalDescription('Norādi nedēļas mērķi katram rādītājam. 0 nozīmē, ka mērķis nav noteikts.')
+                ->modalSubmitActionLabel('Saglabāt mērķus')
+                ->action(function (array $data) use ($service): void {
+                    $record = $this->getRecord();
+                    if (! $record) {
+                        return;
+                    }
+
+                    $values = [];
+                    foreach (array_keys(AgentReportingService::METRICS) as $key) {
+                        $values[$key] = max(0, (int) ($data[$key] ?? 0));
+                    }
+
+                    $service->saveTargets($record, $values);
+
+                    Notification::make()->title('Nedēļas mērķi saglabāti')->success()->send();
+                }),
             Actions\EditAction::make()->label('Rediģēt'),
         ];
     }

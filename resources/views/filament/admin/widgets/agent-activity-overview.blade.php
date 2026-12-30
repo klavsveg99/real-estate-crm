@@ -9,6 +9,10 @@
     $service = app(\App\Services\AgentReports\AgentReportingService::class);
     $funnelLabels = ['contacted_prospects' => 'Uzrunātie klienti', 'presentations' => 'Prezentācijas', 'new_partnerships' => 'Jaunas sadarbības', 'deals' => 'Darījumi'];
     $periodTitle = $data['period_label'] ?? ($data['week_start']->format('d.m').' - '.$data['week_end']->format('d.m.Y'));
+    $companyWeekly = $payload['company_weekly'];
+    $companyMax = max(1, max($companyWeekly['values'] ?: [0]));
+    $companyTotal = array_sum($companyWeekly['values']);
+    $metricOptions = $this->metricOptions();
 @endphp
 
 <x-filament-widgets::widget>
@@ -56,6 +60,15 @@
     .dark .pdc-team-overview .pdc-mini-progress { background: #27303a; }
     .pdc-team-overview .pdc-mini-progress span { display: block; height: 100%; background: #285854; border-radius: 999px; }
     .pdc-team-overview .pdc-main-col { font-weight: 700; }
+    .pdc-team-overview .pdc-company-weekly { padding: 0.65rem 0.75rem; border: 1px solid #e5e7eb; border-radius: 0.65rem; background: #fafafa; }
+    .dark .pdc-team-overview .pdc-company-weekly { background: #111827; border-color: #27303a; }
+    .pdc-team-overview .pdc-company-weekly-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
+    .pdc-team-overview .pdc-company-weekly-head select { font-size: 0.78rem; }
+    .pdc-team-overview .pdc-company-bars { display: flex; align-items: flex-end; gap: 0.4rem; height: 8.5rem; margin-top: 0.65rem; }
+    .pdc-team-overview .pdc-company-bar-col { flex: 1 1 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 0.25rem; height: 100%; min-width: 0; }
+    .pdc-team-overview .pdc-company-bar { width: 100%; max-width: 2.2rem; min-height: 2px; border-radius: 3px 3px 0 0; background: #285854; }
+    .pdc-team-overview .pdc-company-bar-label { font-size: 0.58rem; color: #6b7280; white-space: nowrap; }
+    .dark .pdc-team-overview .pdc-company-bar-label { color: #9ca3af; }
     .pdc-team-overview .pdc-funnel { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
     @media (max-width: 639px) { .pdc-team-overview .pdc-funnel { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     .pdc-team-overview .pdc-funnel-step { padding: 0.6rem; border: 1px solid #e5e7eb; border-radius: 0.6rem; background: #fafafa; }
@@ -175,6 +188,28 @@
                     </tr>
                 </tfoot>
             </table>
+        </div>
+
+        <div class="pdc-company-weekly">
+            <div class="pdc-company-weekly-head">
+                <div>
+                    <div class="pdc-panel-heading" style="margin-bottom:0.15rem;">Visas aģentūras rādītāji pa nedēļām</div>
+                    <div class="pdc-muted">Pēdējās 12 nedēļas, kopsumma: {{ $companyTotal }}</div>
+                </div>
+                <select wire:model.live="metric" aria-label="Izvēlies rādītāju">
+                    @foreach ($metricOptions as $value => $label)
+                        <option value="{{ $value }}">{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="pdc-company-bars" aria-hidden="true">
+                @foreach ($companyWeekly['values'] as $index => $value)
+                    <div class="pdc-company-bar-col" title="{{ $companyWeekly['labels'][$index] }}: {{ $value }}">
+                        <div class="pdc-company-bar" style="height: {{ $value > 0 ? max(4, round($value / $companyMax * 100)) : 1 }}%"></div>
+                        <div class="pdc-company-bar-label">{{ $companyWeekly['labels'][$index] ?? '' }}</div>
+                    </div>
+                @endforeach
+            </div>
         </div>
 
         <div>

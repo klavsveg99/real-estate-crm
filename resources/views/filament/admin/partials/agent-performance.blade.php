@@ -20,6 +20,11 @@
 
     $funnel = $service->funnel($agent, now()->startOfMonth(), now()->endOfMonth());
     $categoryBreakdown = $service->monthCategoryBreakdown($agent, now()->year, now()->month);
+    $targetProgress = $service->weekTargetProgress($agent, $currentReport);
+    $portfolioBenefit = $nextTier
+        ? $service->portfolioBenefit($agent, (float) $nextTier['percent'], (float) $monthTier['percent'])
+        : null;
+    $recentWeeks = $service->recentWeeks($agent, 12);
     $averages = $service->averageActivity($agent);
     $records = $service->records($agent);
     $monthlyTotals = $service->monthlyTotals($agent, now()->year);
@@ -61,6 +66,10 @@
     .pdc-agent-perf .pdc-progress > span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #285854, #d4af37); }
     .pdc-agent-perf .pdc-muted { font-size: 0.78rem; color: #6b7280; line-height: 1.45; }
     .dark .pdc-agent-perf .pdc-muted { color: #9ca3af; }
+    .pdc-agent-perf .pdc-targets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem 0.75rem; margin-top: 0.7rem; }
+    @media (max-width: 639px) { .pdc-agent-perf .pdc-targets { grid-template-columns: 1fr; } }
+    .pdc-agent-perf .pdc-target-label { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.74rem; color: #4b5563; }
+    .dark .pdc-agent-perf .pdc-target-label { color: #d1d5db; }
     .pdc-agent-perf .pdc-category-results { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
     @media (max-width: 639px) { .pdc-agent-perf .pdc-category-results { grid-template-columns: 1fr; } }
     .pdc-agent-perf .pdc-category-card { padding: 0.55rem 0.65rem; border: 1px solid #e5e7eb; border-radius: 0.55rem; background: #fafafa; }
@@ -203,13 +212,32 @@
                 @endif
             </div>
 
-            @if ($nextTier)
-                @php $extra = round(10000 * max(0, $nextTier['percent'] - $monthTier['percent']) / 100); @endphp
-                @if ($extra > 0)
-                    <div class="pdc-muted" style="margin-top:0.35rem;">
-                        Ieguvums: par katriem 10 000 € komisijas nākamais līmenis dos <strong>+{{ $money($extra) }}</strong>.
-                    </div>
-                @endif
+            @if ($nextTier && $portfolioBenefit)
+                <div class="pdc-muted" style="margin-top:0.35rem;">
+                    @if ($portfolioBenefit['has_data'])
+                        Ieguvums no tava portfeļa: {{ $portfolioBenefit['active_count'] }} aktīvi objekti par {{ $money($portfolioBenefit['portfolio_value']) }},
+                        aptuvenā komisija {{ $money($portfolioBenefit['estimated_commission'], 2) }} ({{ number_format($portfolioBenefit['rate_percent'], 1, ',', ' ') }}%).
+                        Nākamais līmenis no šī portfeļa dos <strong>+{{ $money($portfolioBenefit['extra_eur'], 2) }}</strong> vairāk.
+                    @else
+                        Ieguvumu eiro nevar aprēķināt: nav aktīvu objektu ar cenu vai vēsturisku komisijas datu.
+                    @endif
+                </div>
+            @endif
+
+            @if ($targetProgress !== [])
+                <div class="pdc-targets">
+                    @foreach ($targetProgress as $target)
+                        <div class="pdc-target">
+                            <div class="pdc-target-label">
+                                <span>{{ $target['label'] }}</span>
+                                <span>Izpildīts {{ $target['actual'] }} no {{ $target['target'] }}</span>
+                            </div>
+                            <div class="pdc-progress" style="margin:0.3rem 0 0;">
+                                <span style="width: {{ $target['percent'] }}%"></span>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
             @endif
 
             <div class="pdc-category-results" style="margin-top:0.75rem;">
@@ -353,6 +381,43 @@
                     </div>
                 </div>
             @endforeach
+        </div>
+    </x-filament::section>
+
+    <x-filament::section heading="Nedēļu rezultāti">
+        <div class="pdc-report-table-wrap">
+            <table class="pdc-mini-table">
+                <thead>
+                    <tr>
+                        <th>Nedēļa</th>
+                        <th>Statuss</th>
+                        <th class="pdc-num">Punkti</th>
+                        @foreach (\App\Services\AgentReports\AgentReportingService::METRICS as $metric)
+                            <th class="pdc-num">{{ $metric['short'] }}</th>
+                        @endforeach
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (array_reverse($recentWeeks) as $weekRow)
+                        <tr>
+                            <td>{{ $weekRow['label'] }}</td>
+                            <td>
+                                @if ($weekRow['status'] === 'submitted')
+                                    <span class="pdc-muted">Iesniegts</span>
+                                @elseif ($weekRow['status'] === 'current')
+                                    <span class="pdc-muted">Tekošā nedēļa</span>
+                                @else
+                                    <span class="pdc-muted">Nav iesniegts</span>
+                                @endif
+                            </td>
+                            <td class="pdc-num">{{ $weekRow['points'] }}</td>
+                            @foreach (array_keys(\App\Services\AgentReports\AgentReportingService::METRICS) as $key)
+                                <td class="pdc-num">{{ $weekRow['metrics'][$key] }}</td>
+                            @endforeach
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
         </div>
     </x-filament::section>
 

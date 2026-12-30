@@ -7,6 +7,7 @@ namespace App\Services\AgentReports;
 use App\Models\AgentLeadActivity;
 use App\Models\AgentWeeklyReport;
 use App\Models\AgentWeeklyReportActivity;
+use App\Models\AgentWeeklyTarget;
 use App\Models\Client;
 use App\Models\CrmProperty;
 use App\Models\User;
@@ -328,6 +329,209 @@ class AgentReportingService
     }
 
     /** @return array<string, int> */
+    public function targetsFor(User $agent): array
+    {
+        $saved = AgentWeeklyTarget::query()
+            ->where('user_id', $agent->id)
+            ->pluck('target_value', 'metric')
+            ->all();
+
+        $targets = [];
+        foreach (array_keys(self::METRICS) as $key) {
+            $targets[$key] = (int) ($saved[$key] ?? 0);
+        }
+
+        return $targets;
+    }
+
+    /** @param array<string, int|string|null> $values */
+    public function saveTargets(User $agent, array $values): void
+    {
+        $before = $this->targetsFor($agent);
+
+        foreach (array_keys(self::METRICS) as $key) {
+            $value = max(0, (int) ($values[$key] ?? 0));
+
+            if ($value > 0) {
+                AgentWeeklyTarget::query()->updateOrCreate(
+                    ['user_id' => $agent->id, 'metric' => $key],
+                    ['target_value' => $value],
+                );
+            } else {
+                AgentWeeklyTarget::query()
+                    ->where('user_id', $agent->id)
+                    ->where('metric', $key)
+                    ->delete();
+            }
+        }
+
+        app(AuditLogger::class)->log('update', 'agent_weekly_targets', $agent->id, $before, $this->targetsFor($agent));
+    }
+
+    /**
+     * Progress for the current/selected week against the agent's targets.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function weekTargetProgress(User $agent, ?AgentWeeklyReport $report = null): array
+    {
+        $targets = $this->targetsFor($agent);
+        $submitted = $report?->isSubmitted() ?? false;
+        $rows = [];
+
+        foreach (self::METRICS as $key => $metric) {
+            $target = (int) ($targets[$key] ?? 0);
+            if ($target <= 0) {
+                continue;
+            }
+
+            $actual = $submitted ? (int) $report->{$key} : 0;
+            $rows[] = [
+                'key' => $key,
+                'label' => $metric['short'],
+                'actual' => $actual,
+                'target' => $target,
+                'percent' => min(100, (int) round($actual / max(1, $target) * 100)),
+                'done' => $actual >= $target,
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Estimated euro benefit of the next tier from the agent's active,
+     * priced property portfolio. The commission rate is estimated from the
+     * agent's own sold deals, falling back to the agency average.
+     *
+     * @return array<string, mixed>
+     */
+    public function portfolioBenefit(User $agent, float $nextPercent, float $currentPercent): array
+    {
+        $deltaPercent = max(0.0, $nextPercent - $currentPercent);
+        $activeProperties = CrmProperty::query()
+            ->where('owner_user_id', $agent->id)
+            ->whereIn('status', ['published', 'reserved'])
+            ->where('price_eur', '>', 0)
+            ->get(['price_eur']);
+
+        $portfolioValue = round((float) $activeProperties->sum('price_eur'), 2);
+        $activeCount = $activeProperties->count();
+        $ratePercent = $this->estimatedCommissionRate($agent);
+        $estimatedCommission = round($portfolioValue * $ratePercent / 100, 2);
+        $extraEur = round($estimatedCommission * $deltaPercent / 100, 2);
+
+        return [
+            'active_count' => $activeCount,
+            'portfolio_value' => $portfolioValue,
+            'rate_percent' => $ratePercent,
+            'estimated_commission' => $estimatedCommission,
+            'delta_percent' => $deltaPercent,
+            'extra_eur' => $extraEur,
+            'has_data' => $activeCount > 0 && $ratePercent > 0 && $portfolioValue > 0,
+        ];
+    }
+
+    private function estimatedCommissionRate(User $agent): float
+    {
+        $agentSold = CrmProperty::query()
+            ->where('owner_user_id', $agent->id)
+            ->where('status', 'sold')
+            ->whereNotNull('final_price_eur')
+            ->where('final_price_eur', '>', 0)
+            ->whereNotNull('commission_eur')
+            ->get(['final_price_eur', 'commission_eur']);
+
+        if ($agentSold->isNotEmpty() && (float) $agentSold->sum('final_price_eur') > 0) {
+            return round((float) $agentSold->sum('commission_eur') / (float) $agentSold->sum('final_price_eur') * 100, 2);
+        }
+
+        $agencySold = CrmProperty::query()
+            ->where('status', 'sold')
+            ->whereNotNull('final_price_eur')
+            ->where('final_price_eur', '>', 0)
+            ->whereNotNull('commission_eur')
+            ->get(['final_price_eur', 'commission_eur']);
+
+        if ($agencySold->isNotEmpty() && (float) $agencySold->sum('final_price_eur') > 0) {
+            return round((float) $agencySold->sum('commission_eur') / (float) $agencySold->sum('final_price_eur') * 100, 2);
+        }
+
+        return 0.0;
+    }
+
+    /**
+     * Agency-wide weekly series across all submitted reports (admin chart).
+     *
+     * @return array{labels: array<int,string>, values: array<int,int>}
+     */
+    public function companyWeeklySeries(string $metric, int $weeks = 12, ?Carbon $endWeekStart = null): array
+    {
+        $end = ($endWeekStart ?? $this->currentWeekStart())->copy();
+        $start = $end->copy()->subWeeks($weeks - 1);
+
+        $reports = AgentWeeklyReport::query()
+            ->whereNotNull('submitted_at')
+            ->betweenWeeks($start, $end)
+            ->with('activities')
+            ->get()
+            ->groupBy(fn (AgentWeeklyReport $report): string => $report->week_start->toDateString());
+
+        $labels = [];
+        $values = [];
+
+        for ($i = $weeks - 1; $i >= 0; $i--) {
+            $week = $end->copy()->subWeeks($i);
+            $group = $reports->get($week->toDateString(), collect());
+            $labels[] = $week->format('d.m');
+            $values[] = $metric === 'points'
+                ? (int) $group->sum(fn (AgentWeeklyReport $report): int => $this->reportPoints($report))
+                : (int) $group->sum(fn (AgentWeeklyReport $report): int => (int) $report->{$metric});
+        }
+
+        return ['labels' => $labels, 'values' => $values];
+    }
+
+    /**
+     * Agent's own recent weekly results, including empty/missed weeks.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function recentWeeks(User $agent, int $weeks = 12): array
+    {
+        $current = $this->currentWeekStart();
+        $start = $current->copy()->subWeeks($weeks - 1);
+        $reports = AgentWeeklyReport::query()
+            ->where('user_id', $agent->id)
+            ->whereNotNull('submitted_at')
+            ->betweenWeeks($start, $current)
+            ->with('activities')
+            ->get()
+            ->keyBy(fn (AgentWeeklyReport $report): string => $report->week_start->toDateString());
+
+        $rows = [];
+        for ($i = $weeks - 1; $i >= 0; $i--) {
+            $week = $current->copy()->subWeeks($i);
+            $report = $reports->get($week->toDateString());
+            $values = [];
+            foreach (array_keys(self::METRICS) as $key) {
+                $values[$key] = $report ? (int) $report->{$key} : 0;
+            }
+
+            $rows[] = [
+                'week_start' => $week->toDateString(),
+                'label' => $week->format('d.m').' - '.$week->copy()->addDays(6)->format('d.m.Y'),
+                'is_current' => $week->isSameDay($current),
+                'status' => $report ? 'submitted' : ($week->isSameDay($current) ? 'current' : 'missing'),
+                'points' => $report ? $this->reportPoints($report) : 0,
+                'metrics' => $values,
+            ];
+        }
+
+        return $rows;
+    }
+
+    /** @return array<string, int> */
     public function metricsFromReport(AgentWeeklyReport $report): array
     {
         $out = [];
@@ -368,7 +572,7 @@ class AgentReportingService
             ->whereHas('report', function ($query) use ($agent, $start, $end, $excludeReportId): void {
                 $query->where('user_id', $agent->id)
                     ->whereNotNull('submitted_at')
-                    ->whereBetween('week_start', [$start->toDateString(), $end->toDateString()]);
+                    ->betweenWeeks($start, $end);
 
                 if ($excludeReportId) {
                     $query->whereKeyNot($excludeReportId);
@@ -407,7 +611,7 @@ class AgentReportingService
         $reports = AgentWeeklyReport::query()
             ->where('user_id', $agent->id)
             ->whereNotNull('submitted_at')
-            ->whereBetween('week_start', [$start->toDateString(), $end->toDateString()])
+            ->betweenWeeks($start, $end)
             ->with('activities')
             ->get();
 
@@ -517,7 +721,7 @@ class AgentReportingService
         $reports = AgentWeeklyReport::query()
             ->where('user_id', $agent->id)
             ->whereNotNull('submitted_at')
-            ->whereBetween('week_start', [$start->toDateString(), $end->toDateString()])
+            ->betweenWeeks($start, $end)
             ->get();
 
         foreach ($reports as $report) {
@@ -536,7 +740,7 @@ class AgentReportingService
 
         $reports = AgentWeeklyReport::query()
             ->whereNotNull('submitted_at')
-            ->whereBetween('week_start', [$start->toDateString(), $end->toDateString()])
+            ->betweenWeeks($start, $end)
             ->get();
 
         foreach ($reports as $report) {
@@ -582,7 +786,7 @@ class AgentReportingService
         $reports = AgentWeeklyReport::query()
             ->where('user_id', $agent->id)
             ->whereNotNull('submitted_at')
-            ->whereBetween('week_start', [$end->copy()->subWeeks($weeks - 1)->toDateString(), $end->toDateString()])
+            ->betweenWeeks($end->copy()->subWeeks($weeks - 1), $end)
             ->with('activities')
             ->get()
             ->keyBy(fn (AgentWeeklyReport $r): string => $r->week_start->toDateString());
@@ -792,7 +996,7 @@ class AgentReportingService
             ->where('user_id', $agent->id)
             ->whereKeyNot($report->getKey())
             ->whereNotNull('submitted_at')
-            ->where('week_start', '<', $report->week_start->toDateString())
+            ->whereDate('week_start', '<', $report->week_start->toDateString())
             ->with('activities')
             ->get();
 
@@ -929,7 +1133,7 @@ class AgentReportingService
         $reports = AgentWeeklyReport::query()
             ->where('user_id', $agent->id)
             ->whereNotNull('submitted_at')
-            ->whereBetween('week_start', [$from->toDateString(), $to->toDateString()])
+            ->betweenWeeks($from, $to)
             ->with('activities')
             ->get();
 
@@ -1050,7 +1254,7 @@ class AgentReportingService
             $reports = AgentWeeklyReport::query()
                 ->where('user_id', $agent->id)
                 ->whereNotNull('submitted_at')
-                ->whereBetween('week_start', [$start->toDateString(), $end->toDateString()])
+                ->betweenWeeks($start, $end)
                 ->with('activities')
                 ->get();
 
