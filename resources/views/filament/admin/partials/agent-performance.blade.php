@@ -66,6 +66,18 @@
     .pdc-agent-perf .pdc-progress > span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #285854, #d4af37); }
     .pdc-agent-perf .pdc-muted { font-size: 0.78rem; color: #6b7280; line-height: 1.45; }
     .dark .pdc-agent-perf .pdc-muted { color: #9ca3af; }
+    .pdc-agent-perf .pdc-points-meta { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; margin-top: 0.5rem; font-size: 0.78rem; color: #4b5563; }
+    .dark .pdc-agent-perf .pdc-points-meta { color: #d1d5db; }
+    .pdc-agent-perf .pdc-points-meta--status { margin-top: 0.35rem; }
+    .pdc-agent-perf .pdc-category-metrics { display: flex; flex-wrap: wrap; gap: 0.2rem 0.65rem; margin-top: 0.25rem; font-size: 0.7rem; color: #6b7280; }
+    .dark .pdc-agent-perf .pdc-category-metrics { color: #9ca3af; }
+    .pdc-agent-perf .pdc-avg-metrics { display: grid; gap: 0.3rem; margin-top: 0.65rem; padding-top: 0.55rem; border-top: 1px solid #f3f4f6; font-size: 0.74rem; color: #4b5563; }
+    .dark .pdc-agent-perf .pdc-avg-metrics { border-color: #1f2831; color: #d1d5db; }
+    .pdc-agent-perf .pdc-avg-metric-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.7rem; }
+    .pdc-agent-perf .pdc-avg-metric-label { min-width: 3rem; color: #6b7280; }
+    .dark .pdc-agent-perf .pdc-avg-metric-label { color: #9ca3af; }
+    .pdc-agent-perf .pdc-avg-metric-row strong { color: #111827; }
+    .dark .pdc-agent-perf .pdc-avg-metric-row strong { color: #f3f4f6; }
     .pdc-agent-perf .pdc-targets { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.45rem 0.75rem; margin-top: 0.7rem; }
     @media (max-width: 639px) { .pdc-agent-perf .pdc-targets { grid-template-columns: 1fr; } }
     .pdc-agent-perf .pdc-target-label { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.74rem; color: #4b5563; }
@@ -189,39 +201,30 @@
                 <span style="width: {{ $monthTier['progress'] }}%"></span>
             </div>
 
-            <div class="pdc-muted">
+            <div class="pdc-points-meta">
                 @if ($nextTier)
-                    Līdz {{ $nextTier['label'] }} līmenim trūkst {{ $nextTier['remaining'] }} punktu. Nākamajā mēnesī tava daļa būs {{ number_format($nextTier['percent'], 0, ',', ' ') }}%.
+                    <span>Līdz {{ $nextTier['label'] }}: <strong>{{ $nextTier['remaining'] }} p.</strong></span>
                 @else
-                    Zelta līmenis sasniegts. Nākamajā mēnesī tava daļa ir 60%.
+                    <span>Zelta līmenis</span>
                 @endif
+                <span>Šomēnes <strong>{{ number_format($effectiveTier['percent'], 0, ',', ' ') }}%</strong></span>
+                <span>Nākamajā mēnesī <strong>{{ number_format($monthTier['percent'], 0, ',', ' ') }}%</strong></span>
             </div>
 
-            <div class="pdc-muted" style="margin-top:0.5rem;">
-                Šī mēneša komisijām spēkā ir <strong>{{ number_format($effectiveTier['percent'], 0, ',', ' ') }}%</strong> aģenta daļa (pēc iepriekšējā mēneša punktiem).
-            </div>
-
-            <div class="pdc-muted" style="margin-top:0.35rem;">
+            <div class="pdc-points-meta pdc-points-meta--status">
                 @if ($paceDelta >= 0)
-                    <i class="fa-solid fa-circle-check" aria-hidden="true" style="color:#0f7d60;"></i>
-                    Esi grafikā: mēneša temps ir sasniegts.
+                    <span><i class="fa-solid fa-circle-check" aria-hidden="true" style="color:#0f7d60;"></i> Esi grafikā</span>
                 @else
-                    <i class="fa-solid fa-triangle-exclamation" aria-hidden="true" style="color:#b45309;"></i>
-                    Atpaliec par {{ abs($paceDelta) }} punktiem no mēneša tempa ({{ $service::WEEKLY_PACE }} punkti nedēļā).
+                    <span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true" style="color:#b45309;"></i> Atpaliec par {{ abs($paceDelta) }} p.</span>
+                @endif
+                @if ($nextTier && $portfolioBenefit)
+                    @if ($portfolioBenefit['has_data'])
+                        <span>Portfelis {{ $portfolioBenefit['active_count'] }} obj. par {{ $money($portfolioBenefit['portfolio_value']) }}: <strong>+{{ $money($portfolioBenefit['extra_eur']) }}</strong></span>
+                    @else
+                        <span>Portfelis: nav datu</span>
+                    @endif
                 @endif
             </div>
-
-            @if ($nextTier && $portfolioBenefit)
-                <div class="pdc-muted" style="margin-top:0.35rem;">
-                    @if ($portfolioBenefit['has_data'])
-                        Ieguvums no portfeļa: {{ $portfolioBenefit['active_count'] }} {{ $portfolioBenefit['active_count'] === 1 ? 'aktīvs objekts' : 'aktīvi objekti' }} par {{ $money($portfolioBenefit['portfolio_value']) }},
-                        aptuvenā komisija {{ $money($portfolioBenefit['estimated_commission'], 2) }} ({{ number_format($portfolioBenefit['rate_percent'], 1, ',', ' ') }}%).
-                        Nākamais līmenis no šī portfeļa dos <strong>+{{ $money($portfolioBenefit['extra_eur'], 2) }}</strong> vairāk.
-                    @else
-                        Ieguvumu eiro nevar aprēķināt: nav aktīvu objektu ar cenu vai vēsturisku komisijas datu.
-                    @endif
-                </div>
-            @endif
 
             @if ($targetProgress !== [])
                 <div class="pdc-targets">
@@ -229,7 +232,7 @@
                         <div class="pdc-target">
                             <div class="pdc-target-label">
                                 <span>{{ $target['label'] }}</span>
-                                <span>Izpildīts {{ $target['actual'] }} no {{ $target['target'] }}</span>
+                                <span>{{ $target['actual'] }} / {{ $target['target'] }}</span>
                             </div>
                             <div class="pdc-progress" style="margin:0.3rem 0 0;">
                                 <span style="width: {{ $target['percent'] }}%"></span>
@@ -239,15 +242,14 @@
                 </div>
             @endif
 
-            <div class="pdc-category-results" style="margin-top:0.75rem;">
+            <div class="pdc-category-results" style="margin-top:0.65rem;">
                 @foreach ($categoryBreakdown as $categoryKey => $category)
                     <div class="pdc-category-card">
-                        <div class="pdc-category-label">{{ $category['label'] }}</div>
-                        <div class="pdc-category-points">{{ $category['points'] }} punkti</div>
+                        <div class="pdc-category-label">{{ $category['label'] }} <strong>{{ $category['points'] }} p.</strong></div>
                         @if ($category['metrics'] !== [])
-                            <div class="pdc-muted">
+                            <div class="pdc-category-metrics">
                                 @foreach ($category['metrics'] as $metric)
-                                    <div>{{ $metric['label'] }}: {{ $metric['value'] }}</div>
+                                    <span>{{ $metric['label'] }} <strong>{{ $metric['value'] }}</strong></span>
                                 @endforeach
                             </div>
                         @endif
@@ -292,13 +294,12 @@
                     </div>
                 @endforeach
             </div>
-            <div class="pdc-muted" style="margin-top:0.5rem;">Šomēnes. Konversija starp soļiem: uzrunātie klienti -> prezentācijas -> jaunas sadarbības -> darījumi.</div>
         </x-filament::section>
 
         <x-filament::section heading="Vidējais aktivitātes līmenis">
             <div class="pdc-avg-row">
             <div>
-                <div class="pdc-muted">Pēdējās 4 nedēļas</div>
+                <div class="pdc-muted">4 nedēļas</div>
                 <div class="pdc-avg-big">{{ number_format($averages['last4']['avg_points'], 1, ',', ' ') }} <span style="font-size:0.8rem;font-weight:500;">punkti / ned.</span></div>
             </div>
             <div>
@@ -316,21 +317,25 @@
                 </div>
             </div>
             <div>
-                <div class="pdc-muted">Šogad vidēji</div>
+                <div class="pdc-muted">Gads</div>
                 <div style="font-weight:600;">{{ number_format($averages['year']['avg_points'], 1, ',', ' ') }} punkti / ned.</div>
             </div>
         </div>
-        <div class="pdc-muted" style="margin-top:0.5rem;">
-            Vidēji nedēļā: jaunas sadarbības {{ number_format($averages['last4']['avg_metrics']['new_partnerships'] ?? 0, 1, ',', ' ') }},
-            darījumi {{ number_format($averages['last4']['avg_metrics']['deals'] ?? 0, 1, ',', ' ') }},
-            prezentācijas {{ number_format($averages['last4']['avg_metrics']['presentations'] ?? 0, 1, ',', ' ') }}.
-            Tempa mērķis: {{ $service::WEEKLY_PACE }} punkti nedēļā (~500 mēnesī).
+        <div class="pdc-avg-metrics">
+            <div class="pdc-avg-metric-row">
+                <span class="pdc-avg-metric-label">4 ned.</span>
+                <span>Sadarbības <strong>{{ number_format($averages['last4']['avg_metrics']['new_partnerships'] ?? 0, 1, ',', ' ') }}</strong></span>
+                <span>Darījumi <strong>{{ number_format($averages['last4']['avg_metrics']['deals'] ?? 0, 1, ',', ' ') }}</strong></span>
+                <span>Prezentācijas <strong>{{ number_format($averages['last4']['avg_metrics']['presentations'] ?? 0, 1, ',', ' ') }}</strong></span>
+            </div>
+            <div class="pdc-avg-metric-row">
+                <span class="pdc-avg-metric-label">Gads</span>
+                <span>Sadarbības <strong>{{ number_format($averages['year']['avg_metrics']['new_partnerships'] ?? 0, 1, ',', ' ') }}</strong></span>
+                <span>Darījumi <strong>{{ number_format($averages['year']['avg_metrics']['deals'] ?? 0, 1, ',', ' ') }}</strong></span>
+                <span>Prezentācijas <strong>{{ number_format($averages['year']['avg_metrics']['presentations'] ?? 0, 1, ',', ' ') }}</strong></span>
+            </div>
         </div>
-        <div class="pdc-muted" style="margin-top:0.25rem;">
-            Šogad vidēji nedēļā: jaunas sadarbības {{ number_format($averages['year']['avg_metrics']['new_partnerships'] ?? 0, 1, ',', ' ') }},
-            darījumi {{ number_format($averages['year']['avg_metrics']['deals'] ?? 0, 1, ',', ' ') }},
-            prezentācijas {{ number_format($averages['year']['avg_metrics']['presentations'] ?? 0, 1, ',', ' ') }}.
-        </div>
+        <div class="pdc-muted" style="margin-top:0.4rem;">Tempa mērķis: {{ $service::WEEKLY_PACE }} p. nedēļā</div>
         </x-filament::section>
     </div>
 

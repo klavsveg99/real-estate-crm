@@ -31,7 +31,7 @@
     <div class="pdc-averages">
         <div>
             <div style="font-size:1rem;font-weight:700;color:#111827;" class="pdc-dark-title">Aģentu vidējais aktivitātes līmenis</div>
-            <div class="pdc-muted">Pēdējās 4 pabeigtās nedēļas pret tempa mērķi 125 punkti nedēļā. Iekavās norādīts gada vidējais.</div>
+            <div class="pdc-muted">Pēdējās 4 nedēļas, iekavās gads. Mērķis: 125 p./ned.</div>
         </div>
         <div class="pdc-table-wrap">
             <table>

@@ -105,7 +105,6 @@
         <div class="pdc-year-head">
             <div>
                 <div class="pdc-year-title">Uzņēmuma gada rādītāji</div>
-                <div class="pdc-muted">Pārdotie objekti, pārdošanas summa un vidējā komisija</div>
             </div>
             <label style="display:inline-flex;align-items:center;gap:0.45rem;font-size:0.8rem;font-weight:600;color:#4b5563;">
                 <span>Gads</span>

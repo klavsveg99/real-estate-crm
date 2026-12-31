@@ -87,7 +87,6 @@
         <div class="pdc-team-head">
             <div>
                 <div class="pdc-team-title">Aģentu nedēļas aktivitātes</div>
-                <div class="pdc-muted">Atskaišu statuss, rādītāji, punkti un līmenis</div>
             </div>
             <div class="pdc-team-controls">
                 <div class="pdc-period-tabs" role="tablist" aria-label="Periods">
@@ -196,7 +195,7 @@
             <div class="pdc-company-weekly-head">
                 <div>
                     <div class="pdc-panel-heading" style="margin-bottom:0.15rem;">Visas aģentūras rādītāji pa nedēļām</div>
-                    <div class="pdc-muted">Pēdējās 12 nedēļas, kopsumma: {{ $companyTotal }}</div>
+                    <div class="pdc-muted">12 nedēļas, kopā {{ $companyTotal }}</div>
                 </div>
                 <select wire:model.live="metric" aria-label="Izvēlies rādītāju">
                     @foreach ($metricOptions as $value => $label)

@@ -174,16 +174,12 @@
             </div>
 
             <div style="margin-top:0.85rem;">
-                <label for="pdc-report-comment" class="pdc-metric-label">Komentārs (nav obligāts)</label>
-                <textarea id="pdc-report-comment" rows="3" maxlength="1000" wire:model="comment" @disabled(! $canEdit) style="margin-top:0.35rem;" placeholder="Īss komentārs par nedēļu"></textarea>
+                <label for="pdc-report-comment" class="pdc-metric-label">Komentārs</label>
+                <textarea id="pdc-report-comment" rows="3" maxlength="1000" wire:model="comment" @disabled(! $canEdit) style="margin-top:0.35rem;"></textarea>
             </div>
 
             <div class="pdc-form-footer">
-                <div class="pdc-muted">
-                    @if ($canEdit)
-                        Atskaiti vari labot līdz svētdienas 23:59. Pēc tam to var mainīt tikai administrators.
-                    @endif
-                </div>
+                <div></div>
                 <button type="button" class="pdc-save-btn" wire:click="saveReport" wire:loading.attr="disabled" @disabled(! $canEdit)>
                     <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
                     <span wire:loading.remove wire:target="saveReport">Saglabāt atskaiti</span>

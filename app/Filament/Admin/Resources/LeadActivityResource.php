@@ -62,7 +62,7 @@ class LeadActivityResource extends Resource
                     ->minValue(1)
                     ->default(1)
                     ->required()
-                    ->helperText('Piemēram, 10, ja punkti tiek piešķirti par katriem 10 draugiem.'),
+                    ->helperText('Piemērs: 10 draugiem = 1 vienība.'),
                 Forms\Components\TextInput::make('points_per_unit')
                     ->label('Punkti par vienību')
                     ->numeric()

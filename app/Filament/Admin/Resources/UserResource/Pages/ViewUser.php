@@ -81,7 +81,7 @@ class ViewUser extends ViewRecord
                         ->all();
                 })
                 ->modalHeading('Nedēļas mērķi')
-                ->modalDescription('Norādi nedēļas mērķi katram rādītājam. 0 nozīmē, ka mērķis nav noteikts.')
+                ->modalDescription('0 = nav mērķa')
                 ->modalSubmitActionLabel('Saglabāt mērķus')
                 ->action(function (array $data) use ($service): void {
                     $record = $this->getRecord();

@@ -254,7 +254,7 @@ class CrmPropertyResource extends Resource
                                 ->label('Komisijas saņemšanas datums')
                                 ->native(false)
                                 ->displayFormat('d.m.Y')
-                                ->helperText('Ja neievadīsi, saglabāsies pārdošanas datums. Ja komisija saņemta vēlāk, nomaini datumu.'),
+                                ->helperText('Tukšs = pārdošanas datums. Vēlāk var mainīt.'),
                             Forms\Components\TextInput::make('agent_commission_percent')
                                 ->label('Aģenta daļa (%)')
                                 ->numeric()
@@ -854,7 +854,7 @@ class CrmPropertyResource extends Resource
                                 ->displayFormat('d.m.Y')
                                 ->default(fn (CrmProperty $record): string => $record->commission_received_at?->toDateString() ?? now()->toDateString())
                                 ->visible(fn (Get $get): bool => $get('status') === 'sold')
-                                ->helperText('Ja neievadīsi, saglabāsies pārdošanas datums. Ja komisija saņemta vēlāk, nomaini datumu.'),
+                                ->helperText('Tukšs = pārdošanas datums. Vēlāk var mainīt.'),
                             Forms\Components\TextInput::make('agent_commission_percent')
                                 ->label('Aģenta daļa (%)')
                                 ->numeric()
@@ -1101,7 +1101,7 @@ class CrmPropertyResource extends Resource
                                 ->native(false)
                                 ->displayFormat('d.m.Y')
                                 ->visible(fn (Get $get): bool => $get('status') === 'sold')
-                                ->helperText('Ja neievadīsi, saglabāsies pārdošanas datums.'),
+                                ->helperText('Tukšs = pārdošanas datums.'),
                             Forms\Components\TextInput::make('agent_commission_percent')
                                 ->label('Aģenta daļa (%)')
                                 ->numeric()
