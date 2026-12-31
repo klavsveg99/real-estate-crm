@@ -374,9 +374,12 @@
                     <div class="pdc-record-value">{{ $records['metric_weeks'][$key]['value'] ?? 0 }}</div>
                     <div class="pdc-record-note">
                         @if ($records['metric_weeks'][$key] ?? null)
-                            {{ \Illuminate\Support\Carbon::parse($records['metric_weeks'][$key]['week_start'])->format('d.m.Y') }}
+                            Nedēļa: {{ \Illuminate\Support\Carbon::parse($records['metric_weeks'][$key]['week_start'])->format('d.m.Y') }}
                         @else
                             Vēl nav datu
+                        @endif
+                        @if ($records['metric_months'][$key] ?? null)
+                            <br>Mēnesis: {{ $records['metric_months'][$key]['value'] }} ({{ \Illuminate\Support\Carbon::createFromFormat('Y-m', $records['metric_months'][$key]['month'])->format('m.Y') }})
                         @endif
                     </div>
                 </div>
