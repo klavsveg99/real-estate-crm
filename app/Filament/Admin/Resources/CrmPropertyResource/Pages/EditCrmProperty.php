@@ -192,7 +192,12 @@ class EditCrmProperty extends EditRecord
                 subtitle: number_format((float) $record->final_price_eur, 0, ',', ' ').' € - '.$record->title,
             );
         } else {
-            $this->dispatch('pdc-property-sold', title: $record->title);
+            $this->dispatch(
+                'pdc-celebration',
+                type: 'sold',
+                title: 'Īpašums pārdots',
+                subtitle: 'Apsveicam! Darījums veiksmīgi reģistrēts.',
+            );
         }
 
         if ($record->clients()->wherePivot('relation', 'buyer')->exists()) {

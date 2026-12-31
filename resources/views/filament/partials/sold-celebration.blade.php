@@ -1,6 +1,7 @@
 {{--
     Vienota svinību animācija (konfeti + īss uznirstošs teksts).
-    Klausās gan veco `pdc-property-sold`, gan jauno `pdc-celebration` notikumu.
+    Klausās tikai jauno `pdc-celebration` notikumu; vecais `pdc-property-sold`
+    ir aizstāts ar tā paša notikuma `type: 'sold'`.
     Animācija ir īsa, to var aizvērt ar klikšķi un tā respektē samazināto kustību.
 --}}
 @if (! auth()->user()?->isPhoto())
@@ -8,7 +9,6 @@
         data-pdc-celebration
         x-data="soldCelebration"
         x-on:pdc-celebration.window="celebrate($event.detail)"
-        x-on:pdc-property-sold.window="celebrate({ type: 'sold' })"
         x-cloak
     >
         <template x-if="open">
