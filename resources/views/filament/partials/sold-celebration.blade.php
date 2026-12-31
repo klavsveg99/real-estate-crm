@@ -9,13 +9,19 @@
         data-pdc-celebration
         x-data="soldCelebration"
         x-on:pdc-celebration.window="celebrate($event.detail)"
+        x-on:keydown.escape.window="open && close()"
         x-cloak
     >
         <template x-if="open">
-            <div class="pdc-sold-overlay" role="button" tabindex="0" aria-label="Aizvērt svinību animāciju" x-on:click="close()" x-on:keydown.enter="close()" x-on:keydown.space.prevent="close()">
+            <div class="pdc-sold-overlay">
                 <canvas x-ref="canvas" class="pdc-sold-canvas" aria-hidden="true"></canvas>
-                <div class="pdc-sold-card" x-bind:class="{ 'pdc-sold-card--gold': (variant === 'tier' && tier === 'gold') || variant === 'record', 'pdc-sold-card--silver': variant === 'tier' && tier !== 'gold', 'pdc-sold-card--sold': variant === 'sold' || variant === 'deal' }">
-                    <div class="pdc-sold-emoji" aria-hidden="true" x-text="emoji()"></div>
+                <div class="pdc-sold-card" role="dialog" aria-modal="false" aria-live="polite" x-bind:class="{ 'pdc-sold-card--gold': (variant === 'tier' && tier === 'gold') || variant === 'record', 'pdc-sold-card--silver': variant === 'tier' && tier !== 'gold', 'pdc-sold-card--sold': variant === 'sold' || variant === 'deal' }">
+                    <button type="button" class="pdc-sold-close" x-on:click="close()" aria-label="Aizvērt svinību paziņojumu">
+                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                    </button>
+                    <div class="pdc-sold-emoji" aria-hidden="true">
+                        <i class="fa-solid pdc-sold-icon" x-bind:class="iconClass()"></i>
+                    </div>
                     <div class="pdc-sold-title" x-text="title"></div>
                     <div class="pdc-sold-subtitle" x-text="subtitle"></div>
                 </div>
@@ -28,9 +34,8 @@
             position: fixed;
             inset: 0;
             z-index: 2147483646;
-            pointer-events: auto;
+            pointer-events: none;
             overflow: hidden;
-            cursor: pointer;
         }
 
         .pdc-sold-canvas {
@@ -51,14 +56,60 @@
             align-items: center;
             gap: 0.25rem;
             max-width: calc(100vw - 2rem);
-            padding: 1.1rem 1.75rem;
+            padding: 1.2rem 2.5rem 1.1rem;
             border-radius: 1rem;
             background: #ffffff;
             border: 1px solid #e5e7eb;
             box-shadow: 0 20px 60px rgba(0, 0, 0, 0.22);
             text-align: center;
             animation: pdc-sold-pop 0.42s cubic-bezier(0.22, 1.2, 0.36, 1) both;
-            pointer-events: none;
+            pointer-events: auto;
+        }
+
+        .pdc-sold-close {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 2rem;
+            height: 2rem;
+            padding: 0;
+            border: 1px solid #e5e7eb;
+            border-radius: 999px;
+            background: #ffffff;
+            color: #4b5563;
+            cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+
+        .pdc-sold-close:hover,
+        .pdc-sold-close:focus-visible {
+            background: #f3f4f6;
+            color: #111827;
+        }
+
+        .pdc-sold-close:focus-visible {
+            outline: 2px solid var(--pdc-primary, #285854);
+            outline-offset: 2px;
+        }
+
+        .pdc-sold-close i {
+            font-size: 0.85rem;
+            line-height: 1;
+        }
+
+        .dark .pdc-sold-close {
+            background: #1f2937;
+            border-color: #374151;
+            color: #d1d5db;
+        }
+
+        .dark .pdc-sold-close:hover,
+        .dark .pdc-sold-close:focus-visible {
+            background: #27303a;
+            color: #ffffff;
         }
 
         .pdc-sold-card--gold {
@@ -78,6 +129,22 @@
         .pdc-sold-emoji {
             font-size: 2.5rem;
             line-height: 1;
+        }
+
+        .pdc-sold-icon--party {
+            color: #d4af37;
+        }
+
+        .pdc-sold-icon--silver {
+            color: #aeb9c4;
+        }
+
+        .pdc-sold-icon--gold {
+            color: #d4af37;
+        }
+
+        .dark .pdc-sold-icon--silver {
+            color: #c7d0d9;
         }
 
         .pdc-sold-title {
@@ -139,7 +206,6 @@
                 subtitle: '',
                 variant: 'sold',
                 tier: '',
-                timer: null,
                 celebrate(detail) {
                     const data = detail || {};
                     this.variant = data.type || 'sold';
@@ -148,13 +214,9 @@
                     this.subtitle = data.subtitle || this.defaultSubtitle(this.variant);
                     this.open = true;
                     this.$nextTick(() => this.confetti());
-                    clearTimeout(this.timer);
-                    this.timer = setTimeout(() => this.close(), 2000);
                 },
                 close() {
                     this.open = false;
-                    clearTimeout(this.timer);
-                    this.timer = null;
                     const canvas = this.$refs.canvas;
                     if (canvas) {
                         const ctx = canvas.getContext('2d');
@@ -175,17 +237,18 @@
                     if (type === 'record') return 'Tu pārspēji savu iepriekšējo rekordu.';
                     return 'Apsveicam! Darījums veiksmīgi reģistrēts.';
                 },
-                emoji() {
+                iconClass() {
                     if (this.variant === 'tier') {
                         const level = (this.tier || this.title || '').toLowerCase();
-                        if (level.includes('gold') || level.includes('zelta')) return '🥇';
-                        if (level.includes('silver') || level.includes('sudraba')) return '🥈';
-                        return '🏅';
+                        if (level.includes('gold') || level.includes('zelta')) {
+                            return 'fa-trophy pdc-sold-icon--gold';
+                        }
+                        return 'fa-medal pdc-sold-icon--silver';
                     }
-                    if (this.variant === 'record') return '🏆';
-                    if (this.variant === 'partnership') return '🥉';
-                    if (this.variant === 'deal' || this.variant === 'sold') return '🥇';
-                    return '🎉';
+                    if (this.variant === 'record') {
+                        return 'fa-trophy pdc-sold-icon--gold';
+                    }
+                    return 'fa-champagne-glasses pdc-sold-icon--party';
                 },
                 confetti() {
                     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
