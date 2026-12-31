@@ -240,41 +240,35 @@ class CrmPropertyResource extends Resource
                                 ->live(onBlur: false),
                             Forms\Components\Placeholder::make('commission_percent_display')
                                 ->label('Komisija %')
-                                ->content(function (Get $get): string {
+                                ->content(function (Get $get, ?CrmProperty $record = null): \Illuminate\Support\HtmlString {
                                     $final = (float) ($get('final_price_eur') ?? 0);
                                     $comm = (float) ($get('commission_eur') ?? 0);
-                                    if ($final <= 0 || $comm <= 0) {
-                                        return '-';
-                                    }
-                                    $percent = $comm / $final * 100;
+                                    $percentHtml = $final > 0 && $comm > 0
+                                        ? number_format($comm / $final * 100, 2, ',', ' ').' %'
+                                        : '-';
 
-                                    return number_format($percent, 2, ',', ' ').' %';
+                                    $ownerId = $get('owner_user_id') ?: $record?->owner_user_id;
+                                    if (! $ownerId && auth()->user()?->isAgent()) {
+                                        $ownerId = auth()->id();
+                                    }
+                                    $owner = $ownerId ? \App\Models\User::find($ownerId) : null;
+                                    $date = $get('commission_received_at') ?: ($record?->commission_received_at?->toDateString() ?? now()->toDateString());
+                                    $share = $owner
+                                        ? app(AgentReportingService::class)->effectivePercentFor($owner, $date)
+                                        : null;
+                                    $shareHtml = $share !== null
+                                        ? 'Aģenta daļa: <strong>'.number_format($share, 0, ',', ' ').' %</strong>'
+                                        : 'Aģenta daļa: -';
+
+                                    return new \Illuminate\Support\HtmlString(
+                                        '<div>'.$percentHtml.'</div><div style="margin-top:0.15rem;font-size:0.78rem;font-weight:500;color:#6b7280;line-height:1.35;">'.$shareHtml.'</div>'
+                                    );
                                 }),
                             Forms\Components\DatePicker::make('commission_received_at')
                                 ->label('Komisijas saņemšanas datums')
                                 ->native(false)
                                 ->displayFormat('d.m.Y')
                                 ->helperText('Tukšs = pārdošanas datums. Vēlāk var mainīt.'),
-                            Forms\Components\TextInput::make('agent_commission_percent')
-                                ->label('Aģenta daļa (%)')
-                                ->numeric()
-                                ->minValue(0)
-                                ->maxValue(100)
-                                ->suffix('%')
-                                ->placeholder(fn (Get $get): string => 'Automātiski pēc līmeņa')
-                                ->default(function (?CrmProperty $record): ?float {
-                                    if (! $record) {
-                                        return null;
-                                    }
-
-                                    return $record->agent_commission_percent !== null
-                                        ? (float) $record->agent_commission_percent
-                                        : ($record->owner ? app(AgentReportingService::class)->effectivePercentFor($record->owner, $record->commission_received_at) : null);
-                                })
-                                ->disabled(fn (string $operation): bool => $operation !== 'view' && ! (auth()->user()?->can('manage') ?? false))
-                                ->helperText(fn (?CrmProperty $record): ?string => $record?->owner && $record->agent_commission_percent === null
-                                    ? 'Automātiski piesakās: '.rtrim(rtrim(number_format(app(AgentReportingService::class)->effectivePercentFor($record->owner, $record->commission_received_at), 2, ',', ' '), '0'), ',').' %'
-                                    : null),
                         ]),
 
                     Forms\Components\Select::make('owner_user_id')
@@ -855,18 +849,6 @@ class CrmPropertyResource extends Resource
                                 ->default(fn (CrmProperty $record): string => $record->commission_received_at?->toDateString() ?? now()->toDateString())
                                 ->visible(fn (Get $get): bool => $get('status') === 'sold')
                                 ->helperText('Tukšs = pārdošanas datums. Vēlāk var mainīt.'),
-                            Forms\Components\TextInput::make('agent_commission_percent')
-                                ->label('Aģenta daļa (%)')
-                                ->numeric()
-                                ->minValue(0)
-                                ->maxValue(100)
-                                ->suffix('%')
-                                ->placeholder('Automātiski pēc līmeņa')
-                                ->default(fn (CrmProperty $record): ?float => $record->agent_commission_percent !== null
-                                    ? (float) $record->agent_commission_percent
-                                    : ($record->owner ? app(AgentReportingService::class)->effectivePercentFor($record->owner, $record->commission_received_at ?? now()) : null))
-                                ->visible(fn (Get $get): bool => $get('status') === 'sold')
-                                ->disabled(fn (): bool => ! (auth()->user()?->can('manage') ?? false)),
                         ])
                         ->action(function (CrmProperty $record, array $data, $livewire): void {
                             $status = (string) $data['status'];
@@ -897,9 +879,6 @@ class CrmPropertyResource extends Resource
                                 $update['commission_eur'] = $data['commission_eur'];
                                 if (filled($data['commission_received_at'] ?? null)) {
                                     $update['commission_received_at'] = $data['commission_received_at'];
-                                }
-                                if (filled($data['agent_commission_percent'] ?? null)) {
-                                    $update['agent_commission_percent'] = $data['agent_commission_percent'];
                                 }
                             }
 
@@ -1102,15 +1081,6 @@ class CrmPropertyResource extends Resource
                                 ->displayFormat('d.m.Y')
                                 ->visible(fn (Get $get): bool => $get('status') === 'sold')
                                 ->helperText('Tukšs = pārdošanas datums.'),
-                            Forms\Components\TextInput::make('agent_commission_percent')
-                                ->label('Aģenta daļa (%)')
-                                ->numeric()
-                                ->minValue(0)
-                                ->maxValue(100)
-                                ->suffix('%')
-                                ->placeholder('Automātiski pēc līmeņa')
-                                ->visible(fn (Get $get): bool => $get('status') === 'sold')
-                                ->disabled(fn (): bool => ! (auth()->user()?->can('manage') ?? false)),
                         ])
                         ->action(function (Collection $records, array $data): void {
                             $status = (string) $data['status'];
@@ -1135,9 +1105,6 @@ class CrmPropertyResource extends Resource
                                     $update['commission_eur'] = $data['commission_eur'];
                                     if (filled($data['commission_received_at'] ?? null)) {
                                         $update['commission_received_at'] = $data['commission_received_at'];
-                                    }
-                                    if (filled($data['agent_commission_percent'] ?? null)) {
-                                        $update['agent_commission_percent'] = $data['agent_commission_percent'];
                                     }
                                 }
 

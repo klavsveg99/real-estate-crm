@@ -169,9 +169,9 @@ class EditCrmProperty extends EditRecord
         $record = $this->getRecord();
 
         if ($record instanceof CrmProperty) {
-            // Modelis var aizpildīt komisijas datumu un aģenta daļu pēc
-            // noklusējuma; pārlādējam formu, lai tās uzreiz redzamas.
-            $this->refreshFormData(['commission_received_at', 'agent_commission_percent']);
+            // Modelis var aizpildīt komisijas datumu pēc noklusējuma;
+            // pārlādējam formu, lai tas uzreiz redzams.
+            $this->refreshFormData(['commission_received_at']);
         }
 
         if (! $changedToSold) {

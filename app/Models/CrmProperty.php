@@ -150,9 +150,13 @@ class CrmProperty extends Model
                     $property->commission_received_at = ($property->sold_at ?? now())->toDateString();
                 }
 
-                // Aģenta daļas procentu automātiski piedāvā no spēkā esošā
-                // līmeņa; administratora manuāli ievadīto vērtību nepārrakstām.
-                if (blank($property->agent_commission_percent) && $property->owner_user_id) {
+                // Aģenta daļu nodrošina pārdošanas brīdī vai mainoties
+                // komisijas saņemšanas datumam vai atbildīgajam aģentam.
+                $shareChanged = $property->isDirty('status')
+                    || $property->isDirty('commission_received_at')
+                    || $property->isDirty('owner_user_id');
+
+                if ($property->owner_user_id && ($shareChanged || blank($property->agent_commission_percent))) {
                     $owner = User::find($property->owner_user_id);
 
                     if ($owner) {
