@@ -90,8 +90,8 @@
     .dark .pdc-agent-perf .pdc-category-label { color: #e5e7eb; }
     .pdc-agent-perf .pdc-category-points { font-size: 0.9rem; font-weight: 700; color: #285854; margin-top: 0.15rem; }
     .dark .pdc-agent-perf .pdc-category-points { color: #98bcb8; }
-    .pdc-agent-perf .pdc-funnel { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; align-items: stretch; }
-    @media (max-width: 639px) { .pdc-agent-perf .pdc-funnel { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .pdc-agent-perf .pdc-funnel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; align-items: stretch; }
+    @media (max-width: 480px) { .pdc-agent-perf .pdc-funnel { grid-template-columns: 1fr; } }
     .pdc-agent-perf .pdc-funnel-step { position: relative; padding: 0.65rem; border: 1px solid #e5e7eb; border-radius: 0.65rem; background: #fafafa; }
     .dark .pdc-agent-perf .pdc-funnel-step { background: #111827; border-color: #27303a; }
     .pdc-agent-perf .pdc-funnel-value { font-size: 1.3rem; font-weight: 700; color: #111827; }

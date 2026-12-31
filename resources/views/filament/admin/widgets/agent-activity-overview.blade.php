@@ -71,8 +71,8 @@
     .pdc-team-overview .pdc-company-bar { width: 100%; max-width: 2.2rem; min-height: 2px; border-radius: 3px 3px 0 0; background: #285854; }
     .pdc-team-overview .pdc-company-bar-label { font-size: 0.58rem; color: #6b7280; white-space: nowrap; }
     .dark .pdc-team-overview .pdc-company-bar-label { color: #9ca3af; }
-    .pdc-team-overview .pdc-funnel { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
-    @media (max-width: 639px) { .pdc-team-overview .pdc-funnel { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .pdc-team-overview .pdc-funnel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+    @media (max-width: 480px) { .pdc-team-overview .pdc-funnel { grid-template-columns: 1fr; } }
     .pdc-team-overview .pdc-funnel-step { padding: 0.6rem; border: 1px solid #e5e7eb; border-radius: 0.6rem; background: #fafafa; }
     .dark .pdc-team-overview .pdc-funnel-step { background: #111827; border-color: #27303a; }
     .pdc-team-overview .pdc-funnel-val { font-size: 1.2rem; font-weight: 700; }

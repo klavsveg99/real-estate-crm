@@ -88,8 +88,8 @@
     .pdc-year-overview .pdc-bar-col .pdc-bar { width: 100%; max-width: 2.1rem; background: #285854; border-radius: 3px 3px 0 0; min-height: 2px; }
     .pdc-year-overview .pdc-bar-col .pdc-bar-label { font-size: 0.6rem; color: #6b7280; white-space: nowrap; }
     .dark .pdc-year-overview .pdc-bar-col .pdc-bar-label { color: #9ca3af; }
-    .pdc-year-overview .pdc-funnel { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
-    @media (max-width: 639px) { .pdc-year-overview .pdc-funnel { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .pdc-year-overview .pdc-funnel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+    @media (max-width: 480px) { .pdc-year-overview .pdc-funnel { grid-template-columns: 1fr; } }
     .pdc-year-overview .pdc-funnel-step { padding: 0.6rem; border: 1px solid #e5e7eb; border-radius: 0.6rem; background: #fafafa; }
     .dark .pdc-year-overview .pdc-funnel-step { background: #111827; border-color: #27303a; }
     .pdc-year-overview .pdc-funnel-val { font-size: 1.25rem; font-weight: 700; color: #111827; }
