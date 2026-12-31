@@ -66,7 +66,7 @@
     .pdc-agent-perf .pdc-progress > span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #285854, #d4af37); }
     .pdc-agent-perf .pdc-muted { font-size: 0.78rem; color: #6b7280; line-height: 1.45; }
     .dark .pdc-agent-perf .pdc-muted { color: #9ca3af; }
-    .pdc-agent-perf .pdc-targets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem 0.75rem; margin-top: 0.7rem; }
+    .pdc-agent-perf .pdc-targets { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.45rem 0.75rem; margin-top: 0.7rem; }
     @media (max-width: 639px) { .pdc-agent-perf .pdc-targets { grid-template-columns: 1fr; } }
     .pdc-agent-perf .pdc-target-label { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.74rem; color: #4b5563; }
     .dark .pdc-agent-perf .pdc-target-label { color: #d1d5db; }
@@ -178,8 +178,7 @@
         </div>
     </x-filament::section>
 
-    <div class="pdc-perf-two">
-        <x-filament::section heading="Punkti un komisijas līmenis">
+    <x-filament::section heading="Punkti un komisijas līmenis">
             <div class="pdc-points-top">
                 <span class="pdc-points-big">{{ $monthPoints }}</span>
                 <span class="pdc-muted">punkti {{ now()->locale('lv')->translatedFormat('F Y') }}</span>
@@ -255,23 +254,7 @@
                     </div>
                 @endforeach
             </div>
-        </x-filament::section>
-
-        <x-filament::section heading="Piltuve šomēnes">
-            <div class="pdc-funnel">
-                @foreach ($funnel as $step)
-                    <div class="pdc-funnel-step">
-                        <div class="pdc-funnel-value">{{ $step['value'] }}</div>
-                        <div class="pdc-funnel-label">{{ $step['label'] }}</div>
-                        @if ($step['conversion'] !== null)
-                            <div class="pdc-funnel-conv">{{ number_format($step['conversion'], 1, ',', ' ') }}%</div>
-                        @endif
-                    </div>
-                @endforeach
-            </div>
-            <div class="pdc-muted" style="margin-top:0.5rem;">Konversija starp soļiem: uzrunātie klienti -> prezentācijas -> jaunas sadarbības -> darījumi.</div>
-        </x-filament::section>
-    </div>
+    </x-filament::section>
 
     <x-filament::section heading="Aktivitāte pēdējās 12 nedēļās">
         <div class="pdc-charts">
@@ -296,8 +279,24 @@
         </div>
     </x-filament::section>
 
-    <x-filament::section heading="Vidējais aktivitātes līmenis">
-        <div class="pdc-avg-row">
+    <div class="pdc-perf-two">
+        <x-filament::section heading="Piltuve">
+            <div class="pdc-funnel">
+                @foreach ($funnel as $step)
+                    <div class="pdc-funnel-step">
+                        <div class="pdc-funnel-value">{{ $step['value'] }}</div>
+                        <div class="pdc-funnel-label">{{ $step['label'] }}</div>
+                        @if ($step['conversion'] !== null)
+                            <div class="pdc-funnel-conv">{{ number_format($step['conversion'], 1, ',', ' ') }}%</div>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+            <div class="pdc-muted" style="margin-top:0.5rem;">Šomēnes. Konversija starp soļiem: uzrunātie klienti -> prezentācijas -> jaunas sadarbības -> darījumi.</div>
+        </x-filament::section>
+
+        <x-filament::section heading="Vidējais aktivitātes līmenis">
+            <div class="pdc-avg-row">
             <div>
                 <div class="pdc-muted">Pēdējās 4 nedēļas</div>
                 <div class="pdc-avg-big">{{ number_format($averages['last4']['avg_points'], 1, ',', ' ') }} <span style="font-size:0.8rem;font-weight:500;">punkti / ned.</span></div>
@@ -332,7 +331,8 @@
             darījumi {{ number_format($averages['year']['avg_metrics']['deals'] ?? 0, 1, ',', ' ') }},
             prezentācijas {{ number_format($averages['year']['avg_metrics']['presentations'] ?? 0, 1, ',', ' ') }}.
         </div>
-    </x-filament::section>
+        </x-filament::section>
+    </div>
 
     <x-filament::section heading="Mani rekordi">
         <div class="pdc-records">
