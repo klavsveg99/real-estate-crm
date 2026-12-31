@@ -187,6 +187,7 @@ class MyReport extends Page
                 $percent = $level === 'gold' ? '60%' : '55%';
                 $event = [
                     'type' => 'tier',
+                    'tier' => $level,
                     'title' => 'Sasniegts '.$label,
                     'subtitle' => 'Nākamajā mēnesī tava daļa '.$percent,
                 ];

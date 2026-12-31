@@ -14,7 +14,7 @@
         <template x-if="open">
             <div class="pdc-sold-overlay" role="button" tabindex="0" aria-label="Aizvērt svinību animāciju" x-on:click="close()" x-on:keydown.enter="close()" x-on:keydown.space.prevent="close()">
                 <canvas x-ref="canvas" class="pdc-sold-canvas" aria-hidden="true"></canvas>
-                <div class="pdc-sold-card" x-bind:class="{ 'pdc-sold-card--gold': variant === 'tier' || variant === 'record', 'pdc-sold-card--sold': variant === 'sold' || variant === 'deal' }">
+                <div class="pdc-sold-card" x-bind:class="{ 'pdc-sold-card--gold': (variant === 'tier' && tier === 'gold') || variant === 'record', 'pdc-sold-card--silver': variant === 'tier' && tier !== 'gold', 'pdc-sold-card--sold': variant === 'sold' || variant === 'deal' }">
                     <div class="pdc-sold-emoji" aria-hidden="true" x-text="emoji()"></div>
                     <div class="pdc-sold-title" x-text="title"></div>
                     <div class="pdc-sold-subtitle" x-text="subtitle"></div>
@@ -66,6 +66,11 @@
             background: #fffdf5;
         }
 
+        .pdc-sold-card--silver {
+            border-color: #b8c0c8;
+            background: #f8fafc;
+        }
+
         .pdc-sold-card--sold {
             border-color: #bfd6d3;
         }
@@ -99,6 +104,11 @@
             border-color: #8a6d1f;
         }
 
+        .dark .pdc-sold-card--silver {
+            background: #161d25;
+            border-color: #6b7785;
+        }
+
         .dark .pdc-sold-title {
             color: #98bcb8;
         }
@@ -128,10 +138,12 @@
                 title: '',
                 subtitle: '',
                 variant: 'sold',
+                tier: '',
                 timer: null,
                 celebrate(detail) {
                     const data = detail || {};
                     this.variant = data.type || 'sold';
+                    this.tier = data.tier || '';
                     this.title = data.title || this.defaultTitle(this.variant);
                     this.subtitle = data.subtitle || this.defaultSubtitle(this.variant);
                     this.open = true;
@@ -164,8 +176,15 @@
                     return 'Apsveicam! Darījums veiksmīgi reģistrēts.';
                 },
                 emoji() {
-                    if (this.variant === 'tier' || this.variant === 'record') return '🏆';
-                    if (this.variant === 'partnership') return '🎉';
+                    if (this.variant === 'tier') {
+                        const level = (this.tier || this.title || '').toLowerCase();
+                        if (level.includes('gold') || level.includes('zelta')) return '🥇';
+                        if (level.includes('silver') || level.includes('sudraba')) return '🥈';
+                        return '🏅';
+                    }
+                    if (this.variant === 'record') return '🏆';
+                    if (this.variant === 'partnership') return '🥉';
+                    if (this.variant === 'deal' || this.variant === 'sold') return '🥇';
                     return '🎉';
                 },
                 confetti() {
