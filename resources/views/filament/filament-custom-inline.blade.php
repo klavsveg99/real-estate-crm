@@ -2295,16 +2295,20 @@ html.dark .pdc-client-contact { color: #9ca3af !important; }
    Accent-green version tag pinned to the bottom-right of the
    main/mobile menu, with festive icons trailing the version. */
 .pdc-version {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    width: 100%;
     margin-top: auto;
     margin-bottom: -1rem;
-    align-self: flex-end;
+    align-self: stretch;
     padding: 0.25rem 0.125rem;
     color: #7fb3ad !important;
     font-size: 0.75rem;
     font-weight: 500;
     letter-spacing: 0.04em;
     line-height: 1;
-    text-align: right;
     user-select: none;
 }
 
