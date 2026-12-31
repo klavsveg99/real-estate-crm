@@ -137,7 +137,7 @@
                     this.open = true;
                     this.$nextTick(() => this.confetti());
                     clearTimeout(this.timer);
-                    this.timer = setTimeout(() => this.close(), 2200);
+                    this.timer = setTimeout(() => this.close(), 2000);
                 },
                 close() {
                     this.open = false;

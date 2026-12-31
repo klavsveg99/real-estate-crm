@@ -113,8 +113,12 @@
                                     <tr>
                                         <td>
                                             <div style="font-weight:500;">{{ $entry?->name ?? $activity->name }}</div>
+                                            @php
+                                                $unitSizeLabel = (int) ($entry?->unit_size ?? $activity->unit_size);
+                                                $unitPointsLabel = (int) ($entry?->points_per_unit ?? $activity->points_per_unit);
+                                            @endphp
                                             <div class="pdc-muted">
-                                                {{ $entry?->unit_size ?? $activity->unit_size }} vienības = {{ $entry?->points_per_unit ?? $activity->points_per_unit }} p.
+                                                {{ $unitSizeLabel }} {{ $unitSizeLabel === 1 ? 'vienība' : 'vienības' }} = {{ $unitPointsLabel }} p.
                                                 @if ($entry?->admin_edited)
                                                     <span class="pdc-edited-badge"><i class="fa-solid fa-pen" aria-hidden="true"></i>Laboja administrators</span>
                                                 @endif

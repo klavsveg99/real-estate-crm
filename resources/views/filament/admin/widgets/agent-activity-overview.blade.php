@@ -33,7 +33,7 @@
     .pdc-team-overview .pdc-period-tab:last-child { border-right: 0; }
     .pdc-team-overview .pdc-period-tab.is-active { background: #285854; color: #fff; }
     .pdc-team-overview .pdc-table-wrap { overflow-x: auto; }
-    .pdc-team-overview table { width: 100%; border-collapse: collapse; font-size: 0.8rem; min-width: 1040px; }
+    .pdc-team-overview table { width: 100%; border-collapse: collapse; font-size: 0.8rem; min-width: 920px; }
     .pdc-team-overview th { padding: 0.45rem 0.45rem; border-bottom: 1px solid #e5e7eb; font-size: 0.64rem; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; color: #6b7280; text-align: left; white-space: nowrap; }
     .pdc-team-overview td { padding: 0.5rem 0.45rem; border-bottom: 1px solid #f3f4f6; color: #111827; vertical-align: middle; }
     .dark .pdc-team-overview th { color: #9ca3af; border-color: #27303a; }

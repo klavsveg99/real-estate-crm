@@ -14,7 +14,7 @@
     $monthTier = $service->tierForPoints($monthPoints);
     $effectiveTier = $service->tierForMonth($agent, now());
     $nextTier = $monthTier['next'];
-    $elapsedWeeks = max(1, (int) ceil(now()->day / 7));
+    $elapsedWeeks = min(4, max(1, (int) ceil(now()->day / 7)));
     $paceTarget = $service::WEEKLY_PACE * $elapsedWeeks;
     $paceDelta = $monthPoints - $paceTarget;
 

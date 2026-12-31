@@ -1269,10 +1269,9 @@ class AgentReportingService
 
             $monthPoints = $this->monthPoints($agent, $start->year, $start->month);
             if ($start->month !== $end->month || $start->year !== $end->year) {
-                $monthPoints = 0;
-                foreach ($reports as $report) {
-                    $monthPoints += $this->reportPoints($report);
-                }
+                // Gada vai vairāku mēnešu skatā līmenis joprojām atspoguļo
+                // kārtējā mēneša punktus, nevis visu gadu kopsummu.
+                $monthPoints = $this->monthPoints($agent, now()->year, now()->month);
             }
 
             foreach (array_keys(self::METRICS) as $key) {
