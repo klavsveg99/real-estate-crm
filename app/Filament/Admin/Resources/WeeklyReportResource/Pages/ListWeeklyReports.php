@@ -7,7 +7,6 @@ namespace App\Filament\Admin\Resources\WeeklyReportResource\Pages;
 use App\Filament\Admin\Resources\WeeklyReportResource;
 use App\Services\AgentReports\AgentReportingService;
 use Filament\Actions\Action;
-use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
@@ -29,12 +28,11 @@ class ListWeeklyReports extends ListRecords
                         ->options(fn (): array => app(AgentReportingService::class)->activeAgents()->pluck('name', 'id')->all())
                         ->searchable()
                         ->required(),
-                    DatePicker::make('week')
-                        ->label('Nedēļas datums')
-                        ->native(false)
-                        ->displayFormat('d.m.Y')
+                    Select::make('week')
+                        ->label('Nedēļa')
+                        ->options(fn (): array => $this->weekOptions())
                         ->default(fn (): string => app(AgentReportingService::class)->currentWeekStart()->toDateString())
-                        ->helperText('Izvēlies jebkuru dienu no vajadzīgās nedēļas - sistēma izmantos šīs nedēļas pirmdienu.')
+                        ->native(false)
                         ->required(),
                 ])
                 ->action(function (array $data): void {
@@ -59,6 +57,20 @@ class ListWeeklyReports extends ListRecords
                     $this->redirect(WeeklyReportResource::getUrl('view', ['record' => $report]));
                 }),
         ];
+    }
+
+    /** @return array<string, string> */
+    private function weekOptions(): array
+    {
+        $current = app(AgentReportingService::class)->currentWeekStart();
+        $options = [];
+
+        for ($i = 0; $i < 16; $i++) {
+            $week = $current->copy()->subWeeks($i);
+            $options[$week->toDateString()] = $week->format('d.m').' - '.$week->copy()->addDays(6)->format('d.m.Y');
+        }
+
+        return $options;
     }
 
     public function getTitle(): string
