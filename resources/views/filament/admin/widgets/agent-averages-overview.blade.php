@@ -56,15 +56,15 @@
                         @endphp
                         <tr>
                             <td><a class="pdc-agent-link" href="{{ \App\Filament\Admin\Resources\UserResource::getUrl('view', ['record' => $row['agent']]) }}">{{ $row['agent']->name }}</a></td>
-                            <td class="pdc-num"><strong>{{ number_format($avg['avg_points'], 1, ',', ' ') }}</strong> <span class="pdc-muted">({{ number_format($yearAvg['avg_points'], 1, ',', ' ') }})</span></td>
-                            <td class="pdc-num">{{ number_format($avg['avg_metrics']['new_partnerships'] ?? 0, 1, ',', ' ') }} <span class="pdc-muted">({{ number_format($yearAvg['avg_metrics']['new_partnerships'] ?? 0, 1, ',', ' ') }})</span></td>
-                            <td class="pdc-num">{{ number_format($avg['avg_metrics']['deals'] ?? 0, 1, ',', ' ') }} <span class="pdc-muted">({{ number_format($yearAvg['avg_metrics']['deals'] ?? 0, 1, ',', ' ') }})</span></td>
-                            <td class="pdc-num">{{ number_format($avg['avg_metrics']['presentations'] ?? 0, 1, ',', ' ') }} <span class="pdc-muted">({{ number_format($yearAvg['avg_metrics']['presentations'] ?? 0, 1, ',', ' ') }})</span></td>
+                            <td class="pdc-num"><strong>{{ number_format($avg['avg_points'], 0, ',', ' ') }}</strong> <span class="pdc-muted">({{ number_format($yearAvg['avg_points'], 0, ',', ' ') }})</span></td>
+                            <td class="pdc-num">{{ number_format($avg['avg_metrics']['new_partnerships'] ?? 0, 0, ',', ' ') }} <span class="pdc-muted">({{ number_format($yearAvg['avg_metrics']['new_partnerships'] ?? 0, 0, ',', ' ') }})</span></td>
+                            <td class="pdc-num">{{ number_format($avg['avg_metrics']['deals'] ?? 0, 0, ',', ' ') }} <span class="pdc-muted">({{ number_format($yearAvg['avg_metrics']['deals'] ?? 0, 0, ',', ' ') }})</span></td>
+                            <td class="pdc-num">{{ number_format($avg['avg_metrics']['presentations'] ?? 0, 0, ',', ' ') }} <span class="pdc-muted">({{ number_format($yearAvg['avg_metrics']['presentations'] ?? 0, 0, ',', ' ') }})</span></td>
                             <td><span class="pdc-dot pdc-dot--{{ $row['avg']['color'] }}"></span>{{ $colorLabels[$row['avg']['color']] ?? '' }}</td>
                             <td>
                                 <span class="{{ $dir === 'up' ? 'pdc-trend-up' : ($dir === 'down' ? 'pdc-trend-down' : 'pdc-trend-flat') }}">
                                     <i class="fa-solid {{ $dir === 'up' ? 'fa-arrow-trend-up' : ($dir === 'down' ? 'fa-arrow-trend-down' : 'fa-minus') }}" aria-hidden="true"></i>
-                                    {{ $trend >= 0 ? '+' : '' }}{{ number_format($trend, 1, ',', ' ') }}
+                                    {{ $trend >= 0 ? '+' : '' }}{{ number_format($trend, 0, ',', ' ') }}
                                 </span>
                             </td>
                         </tr>

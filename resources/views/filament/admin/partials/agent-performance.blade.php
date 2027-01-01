@@ -14,16 +14,10 @@
     $monthTier = $service->tierForPoints($monthPoints);
     $effectiveTier = $service->tierForMonth($agent, now());
     $nextTier = $monthTier['next'];
-    $elapsedWeeks = min(4, max(1, (int) ceil(now()->day / 7)));
-    $paceTarget = $service::WEEKLY_PACE * $elapsedWeeks;
-    $paceDelta = $monthPoints - $paceTarget;
 
     $funnel = $service->funnel($agent, now()->startOfMonth(), now()->endOfMonth());
     $categoryBreakdown = $service->monthCategoryBreakdown($agent, now()->year, now()->month);
     $targetProgress = $service->weekTargetProgress($agent, $currentReport);
-    $portfolioBenefit = $nextTier
-        ? $service->portfolioBenefit($agent, (float) $nextTier['percent'], (float) $monthTier['percent'])
-        : null;
     $recentWeeks = $service->recentWeeks($agent, 12);
     $averages = $service->averageActivity($agent);
     $records = $service->records($agent);
@@ -68,7 +62,6 @@
     .dark .pdc-agent-perf .pdc-muted { color: #9ca3af; }
     .pdc-agent-perf .pdc-points-meta { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; margin-top: 0.5rem; font-size: 0.78rem; color: #4b5563; }
     .dark .pdc-agent-perf .pdc-points-meta { color: #d1d5db; }
-    .pdc-agent-perf .pdc-points-meta--status { margin-top: 0.35rem; }
     .pdc-agent-perf .pdc-category-metrics { display: flex; flex-wrap: wrap; gap: 0.2rem 0.65rem; margin-top: 0.25rem; font-size: 0.7rem; color: #6b7280; }
     .dark .pdc-agent-perf .pdc-category-metrics { color: #9ca3af; }
     .pdc-agent-perf .pdc-avg-metrics { display: grid; gap: 0.3rem; margin-top: 0.65rem; padding-top: 0.55rem; border-top: 1px solid #f3f4f6; font-size: 0.74rem; color: #4b5563; }
@@ -211,21 +204,6 @@
                 <span>Nākamajā mēnesī <strong>{{ number_format($monthTier['percent'], 0, ',', ' ') }}%</strong></span>
             </div>
 
-            <div class="pdc-points-meta pdc-points-meta--status">
-                @if ($paceDelta >= 0)
-                    <span><i class="fa-solid fa-circle-check" aria-hidden="true" style="color:#0f7d60;"></i> Esi grafikā</span>
-                @else
-                    <span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true" style="color:#b45309;"></i> Atpaliec par {{ abs($paceDelta) }} p.</span>
-                @endif
-                @if ($nextTier && $portfolioBenefit)
-                    @if ($portfolioBenefit['has_data'])
-                        <span>Portfelis {{ $portfolioBenefit['active_count'] }} obj. par {{ $money($portfolioBenefit['portfolio_value']) }}: <strong>+{{ $money($portfolioBenefit['extra_eur']) }}</strong></span>
-                    @else
-                        <span>Portfelis: nav datu</span>
-                    @endif
-                @endif
-            </div>
-
             @if ($targetProgress !== [])
                 <div class="pdc-targets">
                     @foreach ($targetProgress as $target)
@@ -300,7 +278,7 @@
             <div class="pdc-avg-row">
             <div>
                 <div class="pdc-muted">4 nedēļas</div>
-                <div class="pdc-avg-big">{{ number_format($averages['last4']['avg_points'], 1, ',', ' ') }} <span style="font-size:0.8rem;font-weight:500;">punkti / ned.</span></div>
+                <div class="pdc-avg-big">{{ number_format($averages['last4']['avg_points'], 0, ',', ' ') }} <span style="font-size:0.8rem;font-weight:500;">punkti / ned.</span></div>
             </div>
             <div>
                 <div class="pdc-muted">Temps</div>
@@ -313,26 +291,26 @@
                 <div class="pdc-muted">Tendence</div>
                 <div style="display:flex;align-items:center;gap:0.4rem;font-weight:600;font-size:0.85rem;">
                     <i class="fa-solid {{ $trendIcon }}" aria-hidden="true"></i>
-                    {{ $averages['trend'] >= 0 ? '+' : '' }}{{ number_format($averages['trend'], 1, ',', ' ') }}
+                    {{ $averages['trend'] >= 0 ? '+' : '' }}{{ number_format($averages['trend'], 0, ',', ' ') }}
                 </div>
             </div>
             <div>
                 <div class="pdc-muted">Gads</div>
-                <div style="font-weight:600;">{{ number_format($averages['year']['avg_points'], 1, ',', ' ') }} punkti / ned.</div>
+                <div style="font-weight:600;">{{ number_format($averages['year']['avg_points'], 0, ',', ' ') }} punkti / ned.</div>
             </div>
         </div>
         <div class="pdc-avg-metrics">
             <div class="pdc-avg-metric-row">
                 <span class="pdc-avg-metric-label">4 ned.</span>
-                <span>Sadarbības <strong>{{ number_format($averages['last4']['avg_metrics']['new_partnerships'] ?? 0, 1, ',', ' ') }}</strong></span>
-                <span>Darījumi <strong>{{ number_format($averages['last4']['avg_metrics']['deals'] ?? 0, 1, ',', ' ') }}</strong></span>
-                <span>Prezentācijas <strong>{{ number_format($averages['last4']['avg_metrics']['presentations'] ?? 0, 1, ',', ' ') }}</strong></span>
+                <span>Sadarbības <strong>{{ number_format($averages['last4']['avg_metrics']['new_partnerships'] ?? 0, 0, ',', ' ') }}</strong></span>
+                <span>Darījumi <strong>{{ number_format($averages['last4']['avg_metrics']['deals'] ?? 0, 0, ',', ' ') }}</strong></span>
+                <span>Prezentācijas <strong>{{ number_format($averages['last4']['avg_metrics']['presentations'] ?? 0, 0, ',', ' ') }}</strong></span>
             </div>
             <div class="pdc-avg-metric-row">
                 <span class="pdc-avg-metric-label">Gads</span>
-                <span>Sadarbības <strong>{{ number_format($averages['year']['avg_metrics']['new_partnerships'] ?? 0, 1, ',', ' ') }}</strong></span>
-                <span>Darījumi <strong>{{ number_format($averages['year']['avg_metrics']['deals'] ?? 0, 1, ',', ' ') }}</strong></span>
-                <span>Prezentācijas <strong>{{ number_format($averages['year']['avg_metrics']['presentations'] ?? 0, 1, ',', ' ') }}</strong></span>
+                <span>Sadarbības <strong>{{ number_format($averages['year']['avg_metrics']['new_partnerships'] ?? 0, 0, ',', ' ') }}</strong></span>
+                <span>Darījumi <strong>{{ number_format($averages['year']['avg_metrics']['deals'] ?? 0, 0, ',', ' ') }}</strong></span>
+                <span>Prezentācijas <strong>{{ number_format($averages['year']['avg_metrics']['presentations'] ?? 0, 0, ',', ' ') }}</strong></span>
             </div>
         </div>
         <div class="pdc-muted" style="margin-top:0.4rem;">Tempa mērķis: {{ $service::WEEKLY_PACE }} p. nedēļā</div>
