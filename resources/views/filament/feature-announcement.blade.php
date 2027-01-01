@@ -95,9 +95,32 @@
             .pdc-feature-popup-foot {
                 display: flex;
                 flex-wrap: wrap;
+                align-items: center;
                 justify-content: flex-start;
                 gap: 0.5rem;
                 margin-top: 1.1rem;
+            }
+
+            .pdc-feature-popup-pager {
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+                margin-right: auto;
+            }
+
+            .pdc-feature-popup-step {
+                min-width: 2.25rem;
+                text-align: center;
+                font-size: 0.75rem;
+                font-weight: 600;
+                font-variant-numeric: tabular-nums;
+                color: #6b7280;
+            }
+
+            .pdc-feature-popup-actions {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.5rem;
             }
 
             body.pdc-feature-popup-lock { overflow: hidden !important; }
@@ -106,6 +129,7 @@
             .dark .pdc-feature-popup-kicker { color: #8fc4be; }
             .dark .pdc-feature-popup-close { border-color: #374151; background: #1f2937; color: #d1d5db; }
             .dark .pdc-feature-popup-body { color: #d1d5db; }
+            .dark .pdc-feature-popup-step { color: #9ca3af; }
         </style>
 
         <div
@@ -113,6 +137,14 @@
             data-seen-url="{{ route('feature-announcements.seen', ['feature' => $featureAnnouncement['key']]) }}"
             x-data="{
                 open: true,
+                page: 0,
+                total: {{ count($featureAnnouncement['pages']) }},
+                next() {
+                    if (this.page < this.total - 1) this.page++;
+                },
+                prev() {
+                    if (this.page > 0) this.page--;
+                },
                 markSeen() {
                     window.pdcFeatureAnnouncementSeen && window.pdcFeatureAnnouncementSeen();
                 },
@@ -126,6 +158,8 @@
             x-show="open"
             x-cloak
             x-on:keydown.escape.window="close()"
+            x-on:keydown.arrow-right.window="next()"
+            x-on:keydown.arrow-left.window="prev()"
         >
             <div class="pdc-feature-popup-overlay" x-on:click="close()"></div>
 
@@ -133,14 +167,16 @@
                 class="pdc-feature-popup-window"
                 role="dialog"
                 aria-modal="true"
-                aria-labelledby="pdc-feature-popup-title"
+                aria-label="{{ $featureAnnouncement['kicker'] }} - {{ $featureAnnouncement['title'] }}"
                 x-trap.noreturn="open"
                 x-init="$nextTick(() => $el.querySelector('.pdc-feature-popup-close')?.focus())"
             >
                 <div class="pdc-feature-popup-head">
                     <div>
                         <div class="pdc-feature-popup-kicker">{{ $featureAnnouncement['kicker'] }}</div>
-                        <h2 class="pdc-feature-popup-title" id="pdc-feature-popup-title">{{ $featureAnnouncement['title'] }}</h2>
+                        @foreach ($featureAnnouncement['pages'] as $pageIndex => $page)
+                            <h2 class="pdc-feature-popup-title" x-show="page === {{ $pageIndex }}" @if ($pageIndex > 0) x-cloak @endif>{{ $page['title'] }}</h2>
+                        @endforeach
                     </div>
 
                     <button
@@ -156,32 +192,52 @@
                     </button>
                 </div>
 
-                <div class="pdc-feature-popup-body">
-                    @if (filled($featureAnnouncement['body_html'] ?? null))
-                        <p>{!! $featureAnnouncement['body_html'] !!}</p>
-                    @else
-                        <p>{{ $featureAnnouncement['body'] }}</p>
-                    @endif
+                @foreach ($featureAnnouncement['pages'] as $pageIndex => $page)
+                    <div class="pdc-feature-popup-page" x-show="page === {{ $pageIndex }}" @if ($pageIndex > 0) x-cloak @endif>
+                        <div class="pdc-feature-popup-body">
+                            @if (filled($page['body_html'] ?? null))
+                                <p>{!! $page['body_html'] !!}</p>
+                            @elseif (filled($page['body'] ?? null))
+                                <p>{{ $page['body'] }}</p>
+                            @endif
 
-                    @if ($featureAnnouncement['bullets'] !== [])
-                        <ul class="pdc-feature-popup-list">
-                            @foreach ($featureAnnouncement['bullets'] as $bullet)
-                                <li>{{ $bullet }}</li>
-                            @endforeach
-                        </ul>
-                    @endif
-                </div>
+                            @if ($page['bullets'] !== [])
+                                <ul class="pdc-feature-popup-list">
+                                    @foreach ($page['bullets'] as $bullet)
+                                        <li>{{ $bullet }}</li>
+                                    @endforeach
+                                </ul>
+                            @endif
+                        </div>
+                    </div>
+                @endforeach
 
                 <div class="pdc-feature-popup-foot">
-                    @if ($featureAnnouncement['link_url'])
-                        <x-filament::button tag="a" :href="$featureAnnouncement['link_url']" x-on:click="markSeen()">
-                            {{ $featureAnnouncement['link_label'] }}
-                        </x-filament::button>
+                    @if (count($featureAnnouncement['pages']) > 1)
+                        <div class="pdc-feature-popup-pager">
+                            <x-filament::button color="gray" x-show="page > 0" x-on:click="prev()">
+                                Atpakaļ
+                            </x-filament::button>
+                            <span class="pdc-feature-popup-step" x-text="(page + 1) + ' / ' + total" aria-live="polite"></span>
+                            <x-filament::button x-show="page < total - 1" x-on:click="next()">
+                                Tālāk
+                            </x-filament::button>
+                        </div>
                     @endif
 
-                    <x-filament::button color="gray" x-on:click="close()">
-                        Aizvērt
-                    </x-filament::button>
+                    <div class="pdc-feature-popup-actions">
+                        @foreach ($featureAnnouncement['pages'] as $pageIndex => $page)
+                            @if ($page['link_url'])
+                                <x-filament::button tag="a" :href="$page['link_url']" x-on:click="markSeen()" x-show="page === {{ $pageIndex }}" x-cloak>
+                                    {{ $page['link_label'] }}
+                                </x-filament::button>
+                            @endif
+                        @endforeach
+
+                        <x-filament::button color="gray" x-on:click="close()">
+                            Aizvērt
+                        </x-filament::button>
+                    </div>
                 </div>
             </div>
         </div>

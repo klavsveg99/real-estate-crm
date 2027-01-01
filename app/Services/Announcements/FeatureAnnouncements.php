@@ -8,6 +8,7 @@ use App\Filament\Admin\Pages\MyProfile;
 use App\Filament\Admin\Pages\MyReport;
 use App\Filament\Admin\Resources\PropertySearchResource;
 use App\Filament\Admin\Resources\UserResource;
+use App\Filament\Admin\Resources\WeeklyReportResource;
 use App\Filament\Admin\Resources\WpformEntryResource;
 use App\Models\FeatureAnnouncementView;
 use App\Models\User;
@@ -42,25 +43,52 @@ class FeatureAnnouncements
                 continue;
             }
 
-            $linkUrl = $definition['link_url'] ?? null;
-            if ($linkUrl instanceof \Closure) {
-                $linkUrl = $linkUrl($user);
+            $rawPages = $definition['pages'] ?? [[
+                'title' => $definition['title'],
+                'body' => $definition['body'] ?? '',
+                'body_html' => $definition['body_html'] ?? null,
+                'bullets' => $definition['bullets'] ?? [],
+                'link_label' => $definition['link_label'] ?? null,
+                'link_url' => $definition['link_url'] ?? null,
+            ]];
+
+            $pages = [];
+            foreach ($rawPages as $page) {
+                $linkUrl = $page['link_url'] ?? null;
+                if ($linkUrl instanceof \Closure) {
+                    $linkUrl = $linkUrl($user);
+                }
+
+                $bodyHtml = $page['body_html'] ?? null;
+                if ($bodyHtml instanceof \Closure) {
+                    $bodyHtml = $bodyHtml($user);
+                }
+
+                $pages[] = [
+                    'title' => (string) ($page['title'] ?? ''),
+                    'body' => (string) ($page['body'] ?? ''),
+                    'body_html' => $bodyHtml,
+                    'bullets' => $page['bullets'] ?? [],
+                    'link_label' => $page['link_label'] ?? null,
+                    'link_url' => $linkUrl,
+                ];
             }
 
-            $bodyHtml = $definition['body_html'] ?? null;
-            if ($bodyHtml instanceof \Closure) {
-                $bodyHtml = $bodyHtml($user);
-            }
+            $first = $pages[0] ?? [
+                'title' => '', 'body' => '', 'body_html' => null,
+                'bullets' => [], 'link_label' => null, 'link_url' => null,
+            ];
 
             return [
                 'key' => $key,
                 'kicker' => $definition['kicker'],
-                'title' => $definition['title'],
-                'body' => $definition['body'],
-                'body_html' => $bodyHtml,
-                'bullets' => $definition['bullets'] ?? [],
-                'link_label' => $definition['link_label'] ?? null,
-                'link_url' => $linkUrl,
+                'title' => $first['title'],
+                'body' => $first['body'],
+                'body_html' => $first['body_html'],
+                'bullets' => $first['bullets'],
+                'link_label' => $first['link_label'],
+                'link_url' => $first['link_url'],
+                'pages' => $pages,
             ];
         }
 
@@ -89,8 +117,54 @@ class FeatureAnnouncements
     private function definitions(): array
     {
         return [
-            // Newer announcements first: the agent report notice reaches
-            // agents before the older announcements.
+            // Newer announcements first: the report notices reach each role
+            // before the older announcements.
+            'admin-parskati' => [
+                'kicker' => 'Kas jauns',
+                'title' => 'Administrācijas iespējas',
+                'pages' => [
+                    [
+                        'title' => 'Aģentu pārskati',
+                        'body' => 'Visi aģentu nedēļas pārskati vienā sarakstā.',
+                        'bullets' => [
+                            'Pārskatus var skatīt, labot un pievienot arī par izlaistu nedēļu.',
+                            'Var labot skaitļus, aktivitāšu daudzumus un noraidīt rindas; izmaiņas saglabājas vēsturē.',
+                            'Aģents savu pārskatu var labot līdz svētdienas 23:59, pēc tam tikai administrators.',
+                        ],
+                    ],
+                    [
+                        'title' => 'Aktivitātes un mērķi',
+                        'body' => 'Pārskata aktivitātes un mērķus iestati administrācijā.',
+                        'bullets' => [
+                            'Iestatījumi → Nedēļas pārskats: pievieno, labo un dzēš līdu aktivitātes, to vienības un punktus.',
+                            'Aktīvās aktivitātes parādās aģentu formā; noraidīto rindu punkti netiek skaitīti.',
+                            'Nedēļas mērķus katram aģentam iestati sadaļā Aģenti → aģenta profils → Nedēļas mērķi.',
+                        ],
+                    ],
+                    [
+                        'title' => 'Komisijas un īpašumi',
+                        'body' => 'Aģenta daļu īpašumā CRM aprēķina automātiski.',
+                        'bullets' => [
+                            'Aģenta daļa: 0-499 p. = 50%, 500-999 p. = 55%, 1000+ p. = 60%.',
+                            'Komisijai, kas saņemta mēnesī, piemēro iepriekšējā mēneša punktu līmeni.',
+                            'Aģenta daļu zem Komisija % aprēķina, kad īpašums kļūst Pārdots, un pārrēķina, mainot komisijas datumu vai aģentu.',
+                        ],
+                    ],
+                    [
+                        'title' => 'Panelis un paziņojumi',
+                        'body' => 'Komandas rādītāji un atgādinājumi vienā skatā.',
+                        'bullets' => [
+                            'Panelī redzami aģentu nedēļas rādītāji, grafiki, vidējais aktivitātes līmenis un gada kopsummas.',
+                            'Pirmdien 10:00 aģentiem, kuri nav iesnieguši pārskatu, aiziet viens atgādinājuma e-pasts.',
+                            'Pārējie atgādinājumi un paziņojumi parādās CRM sadaļā Šodien jāizdara.',
+                        ],
+                        'link_label' => 'Atvērt aģentu pārskatus',
+                        'link_url' => fn (User $user): string => WeeklyReportResource::getUrl('index'),
+                    ],
+                ],
+                'audience' => fn (User $user): bool => $user->isAdmin(),
+            ],
+
             'mans-parskats' => [
                 'kicker' => 'Kas jauns',
                 'title' => 'Mans pārskats',
