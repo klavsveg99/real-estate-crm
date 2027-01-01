@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Announcements;
 
 use App\Filament\Admin\Pages\MyProfile;
+use App\Filament\Admin\Pages\MyReport;
 use App\Filament\Admin\Resources\PropertySearchResource;
 use App\Filament\Admin\Resources\UserResource;
 use App\Filament\Admin\Resources\WpformEntryResource;
@@ -88,8 +89,22 @@ class FeatureAnnouncements
     private function definitions(): array
     {
         return [
-            // Newer announcements first: the signature notice should reach
-            // everyone before the older Meklētāji introduction.
+            // Newer announcements first: the agent report notice reaches
+            // agents before the older announcements.
+            'mans-parskats' => [
+                'kicker' => 'Kas jauns',
+                'title' => 'Mans pārskats',
+                'body' => 'Tava jaunā personīgā lapa ar nedēļas pārskatu, punktiem un izaugsmi.',
+                'bullets' => [
+                    'Aizpildi nedēļas pārskatu no piektdienas līdz svētdienas 23:59.',
+                    'Krāj punktus par līdu darbībām un ceļ savu komisijas daļu līdz 55% vai 60%.',
+                    'Seko rekordiem un sasniegumiem - jaunus svinēsim ar konfeti.',
+                ],
+                'link_label' => 'Atvērt manu pārskatu',
+                'link_url' => fn (User $user): string => MyReport::getUrl(),
+                'audience' => fn (User $user): bool => $user->isAgent(),
+            ],
+
             'pieteikumi' => [
                 'kicker' => 'Kas jauns',
                 'title' => 'Kontaktformas pieteikumi',
