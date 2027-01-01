@@ -27,8 +27,9 @@
             .pdc-my-report .pdc-form-bar { align-items: flex-start; }
             .pdc-my-report .pdc-form-bar label { width: 100%; }
         }
-        .pdc-my-report select, .pdc-my-report input[type="number"], .pdc-my-report textarea { border: 1px solid #d1d5db; border-radius: 0.5rem; background: #ffffff; color: #111827; padding: 0.4rem 0.55rem; font-size: 0.85rem; width: 100%; }
-        .dark .pdc-my-report select, .dark .pdc-my-report input[type="number"], .dark .pdc-my-report textarea { background: #111827; border-color: #374151; color: #f3f4f6; }
+        .pdc-my-report select, .pdc-my-report input[type="number"], .pdc-my-report textarea { border: 1px solid #d1d5db; border-radius: 0.5rem; background-color: #ffffff; color: #111827; padding: 0.4rem 0.55rem; font-size: 0.85rem; width: 100%; }
+        .pdc-my-report select { appearance: none; -webkit-appearance: none; padding-right: 2rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; background-size: 1rem; }
+        .dark .pdc-my-report select, .dark .pdc-my-report input[type="number"], .dark .pdc-my-report textarea { background-color: #111827; border-color: #374151; color: #f3f4f6; }
         .pdc-my-report select:focus, .pdc-my-report input[type="number"]:focus, .pdc-my-report textarea:focus { outline: 2px solid #285854; outline-offset: 1px; border-color: #285854; }
         .pdc-my-report button:focus-visible { outline: 2px solid #285854; outline-offset: 2px; }
         .pdc-my-report .pdc-muted { font-size: 0.78rem; color: #6b7280; line-height: 1.45; }
