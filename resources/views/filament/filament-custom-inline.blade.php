@@ -2295,6 +2295,7 @@ html.dark .pdc-client-contact { color: #9ca3af !important; }
    Accent-green version tag pinned to the bottom-right of the
    main/mobile menu, with festive icons trailing the version. */
 .pdc-version {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -2312,9 +2313,63 @@ html.dark .pdc-client-contact { color: #9ca3af !important; }
     user-select: none;
 }
 
+.pdc-version-trigger {
+    display: inline-flex;
+    align-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 0.25rem;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    line-height: inherit;
+    cursor: pointer;
+}
+
+.pdc-version-trigger:hover {
+    color: #ffffff;
+}
+
+.pdc-version-trigger:focus-visible {
+    outline: 2px solid #bfd6d3;
+    outline-offset: 2px;
+}
+
 .pdc-version-icons {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
     opacity: 1;
+}
+
+.pdc-version-tooltip {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 0.45rem);
+    z-index: 60;
+    padding: 0.35rem 0.55rem;
+    border-radius: 0.45rem;
+    background: #0b0f14;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+    color: #ffffff;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    line-height: 1.2;
+    white-space: nowrap;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateX(-50%) translateY(4px);
+    transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s ease;
+}
+
+.pdc-version-trigger:hover ~ .pdc-version-tooltip,
+.pdc-version-trigger:focus-visible ~ .pdc-version-tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) translateY(0);
 }
 
 /* ── Top 5 aģenti - compact leaderboard cards on mobile ──────────

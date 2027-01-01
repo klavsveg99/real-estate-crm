@@ -15,7 +15,7 @@
         <template x-if="open">
             <div class="pdc-sold-overlay">
                 <canvas x-ref="canvas" class="pdc-sold-canvas" aria-hidden="true"></canvas>
-                <div class="pdc-sold-card" role="dialog" aria-modal="false" aria-live="polite" x-bind:class="{ 'pdc-sold-card--gold': (variant === 'tier' && tier === 'gold') || variant === 'record', 'pdc-sold-card--silver': variant === 'tier' && tier !== 'gold', 'pdc-sold-card--sold': variant === 'sold' || variant === 'deal' }">
+                <div class="pdc-sold-card" role="dialog" aria-modal="false" aria-live="polite" x-bind:class="{ 'pdc-sold-card--gold': (variant === 'tier' && tier === 'gold') || variant === 'record' || variant === 'newyear', 'pdc-sold-card--silver': variant === 'tier' && tier !== 'gold', 'pdc-sold-card--sold': variant === 'sold' || variant === 'deal' }">
                     <button type="button" class="pdc-sold-close" x-on:click="close()" aria-label="Aizvērt svinību paziņojumu">
                         <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                     </button>
@@ -23,7 +23,7 @@
                         <i class="fa-solid pdc-sold-icon" x-bind:class="iconClass()"></i>
                     </div>
                     <div class="pdc-sold-title" x-text="title"></div>
-                    <div class="pdc-sold-subtitle" x-text="subtitle"></div>
+                    <div class="pdc-sold-subtitle" x-show="subtitle" x-text="subtitle"></div>
                 </div>
             </div>
         </template>
@@ -228,6 +228,7 @@
                     if (type === 'deal') return 'Apsveicam ar darījumu!';
                     if (type === 'tier') return 'Sasniegts jauns līmenis';
                     if (type === 'record') return 'Jauns personīgais rekords!';
+                    if (type === 'newyear') return 'Laimīgu jauno gadu!';
                     return 'Īpašums pārdots';
                 },
                 defaultSubtitle(type) {
@@ -235,6 +236,7 @@
                     if (type === 'deal') return 'Darījums veiksmīgi reģistrēts.';
                     if (type === 'tier') return 'Nākamajā mēnesī tava komisijas daļa palielinās.';
                     if (type === 'record') return 'Tu pārspēji savu iepriekšējo rekordu.';
+                    if (type === 'newyear') return '';
                     return 'Apsveicam! Darījums veiksmīgi reģistrēts.';
                 },
                 iconClass() {
@@ -263,7 +265,7 @@
                     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
                     const colors = ['#285854', '#0f7d60', '#d4af37', '#f5efe0', '#4a7f78'];
-                    const count = this.variant === 'tier' || this.variant === 'record'
+                    const count = this.variant === 'tier' || this.variant === 'record' || this.variant === 'newyear'
                         ? (W < 640 ? 110 : 190)
                         : (W < 640 ? 70 : 130);
                     const particles = [];
