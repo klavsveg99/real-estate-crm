@@ -28,6 +28,7 @@
         @media (max-width: 639px) { .pdc-admin-report .pdc-metrics-grid { grid-template-columns: 1fr; } }
         .pdc-admin-report .pdc-metric { padding: 0.65rem; border: 1px solid #e5e7eb; border-radius: 0.65rem; background: #ffffff; }
         .dark .pdc-admin-report .pdc-metric { background: #111827; border-color: #27303a; }
+        .pdc-admin-report .pdc-metric--main { border-color: #d4af37; grid-column: 1 / -1; }
         .pdc-admin-report .pdc-metric-label { font-size: 0.78rem; font-weight: 600; color: #374151; margin-bottom: 0.35rem; }
         .dark .pdc-admin-report .pdc-metric-label { color: #e5e7eb; }
         .pdc-admin-report .pdc-edited-badge { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.1rem 0.45rem; border: 1px solid #f59e0b; border-radius: 999px; background: #fffbeb; color: #92400e; font-size: 0.68rem; font-weight: 600; }
@@ -76,7 +77,7 @@
                         $isAuto = in_array($key, ['new_partnerships', 'deals'], true);
                         $autoValue = $key === 'new_partnerships' ? $data['auto_partnerships'] : ($key === 'deals' ? $data['auto_deals'] : null);
                     @endphp
-                    <div class="pdc-metric">
+                    <div class="pdc-metric {{ $key === 'new_partnerships' ? 'pdc-metric--main' : '' }}">
                         <div class="pdc-metric-label">{{ $metric['label'] }}</div>
                         <input type="number" min="0" wire:model.live.debounce.250ms="metrics.{{ $key }}" aria-label="{{ $metric['short'] }}">
                         @if ($isAuto)

@@ -12,15 +12,6 @@
     $weekOptions = $this->weekOptions();
     $isCurrentWeek = $week->isSameDay($service->currentWeekStart());
     $beforeFriday = $isCurrentWeek && now()->lt($week->copy()->addDays(4)->startOfDay());
-
-    $previewPoints = 0;
-    $previewCategoryPoints = array_fill_keys(array_keys(\App\Models\AgentLeadActivity::CATEGORIES), 0);
-    foreach ($activities as $activity) {
-        $quantity = max(0, (int) ($this->quantities[$activity->id] ?? 0));
-        $points = $activity->pointsForQuantity($quantity);
-        $previewPoints += $points;
-        $previewCategoryPoints[$activity->category] = ($previewCategoryPoints[$activity->category] ?? 0) + $points;
-    }
 @endphp
 
 <x-filament-panels::page>
@@ -49,7 +40,7 @@
         @media (max-width: 767px) { .pdc-my-report .pdc-metrics-grid { grid-template-columns: 1fr; } }
         .pdc-my-report .pdc-metric { padding: 0.75rem; border: 1px solid #e5e7eb; border-radius: 0.75rem; background: #ffffff; }
         .dark .pdc-my-report .pdc-metric { background: #111827; border-color: #27303a; }
-        .pdc-my-report .pdc-metric--main { border-color: #d4af37; }
+        .pdc-my-report .pdc-metric--main { border-color: #d4af37; grid-column: 1 / -1; }
         .pdc-my-report .pdc-metric-label { font-size: 0.8rem; font-weight: 600; color: #374151; line-height: 1.3; }
         .dark .pdc-my-report .pdc-metric-label { color: #f3f4f6; }
         .pdc-my-report .pdc-stepper { display: flex; align-items: stretch; gap: 0.35rem; margin-top: 0.55rem; min-width: 0; width: 100%; }
@@ -63,15 +54,11 @@
         .pdc-my-report .pdc-activity-group:first-child { margin-top: 0; }
         .pdc-my-report .pdc-activity-group-title { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; padding: 0.35rem 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #285854; border-bottom: 1px solid #e5e7eb; }
         .dark .pdc-my-report .pdc-activity-group-title { color: #98bcb8; border-color: #27303a; }
-        .pdc-my-report .pdc-activity-row { display: grid; grid-template-columns: minmax(0, 1fr) 11.5rem 5rem; gap: 0.75rem; align-items: center; padding: 0.6rem 0; border-bottom: 1px solid #f3f4f6; }
+        .pdc-my-report .pdc-activity-row { display: grid; grid-template-columns: minmax(0, 1fr) 11.5rem; gap: 0.75rem; align-items: center; padding: 0.6rem 0; border-bottom: 1px solid #f3f4f6; }
         .dark .pdc-my-report .pdc-activity-row { border-color: #1f2831; }
-        @media (max-width: 767px) { .pdc-my-report .pdc-activity-row { grid-template-columns: minmax(0, 1fr) 8.5rem; } .pdc-my-report .pdc-activity-row .pdc-activity-points { grid-column: 1 / -1; text-align: left; } }
+        @media (max-width: 767px) { .pdc-my-report .pdc-activity-row { grid-template-columns: minmax(0, 1fr) 8.5rem; } }
         .pdc-my-report .pdc-activity-name { font-size: 0.85rem; font-weight: 500; color: #111827; line-height: 1.35; }
         .dark .pdc-my-report .pdc-activity-name { color: #f3f4f6; }
-        .pdc-my-report .pdc-activity-points { font-size: 0.8rem; font-weight: 700; color: #285854; text-align: right; white-space: nowrap; }
-        .dark .pdc-my-report .pdc-activity-points { color: #98bcb8; }
-        .pdc-my-report .pdc-total-line { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-top: 0.85rem; padding: 0.65rem 0.75rem; border-radius: 0.6rem; background: #f1f6f5; color: #285854; font-size: 0.85rem; font-weight: 600; }
-        .dark .pdc-my-report .pdc-total-line { background: #173a36; color: #bfd6d3; }
         .pdc-my-report .pdc-save-btn { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.6rem 1rem; border: 0; border-radius: 0.55rem; background: #285854; color: #ffffff; font-weight: 600; font-size: 0.88rem; cursor: pointer; }
         .pdc-my-report .pdc-save-btn:hover:not(:disabled) { background: #1e4843; }
         .pdc-my-report .pdc-save-btn:disabled { opacity: 0.55; cursor: not-allowed; }
@@ -144,34 +131,20 @@
                     <div class="pdc-activity-group">
                         <div class="pdc-activity-group-title">
                             <span>{{ $categoryLabel }}</span>
-                            <span>{{ $previewCategoryPoints[$categoryKey] ?? 0 }} punkti</span>
                         </div>
                         @foreach ($group as $activity)
-                            @php
-                                $quantity = max(0, (int) ($this->quantities[$activity->id] ?? 0));
-                                $points = $activity->pointsForQuantity($quantity);
-                            @endphp
                             <div class="pdc-activity-row">
-                                <div>
-                                    <div class="pdc-activity-name">{{ $activity->name }}</div>
-                                    <div class="pdc-muted">{{ $activity->pointsHint() }}</div>
-                                </div>
+                                <div class="pdc-activity-name">{{ $activity->name }}</div>
                                 <div class="pdc-stepper" style="margin-top:0;">
                                     <button type="button" class="pdc-step-btn" wire:click="decrementActivity({{ $activity->id }})" @disabled(! $canEdit) aria-label="Samazināt: {{ $activity->name }}">-</button>
                                     <input type="number" min="0" inputmode="numeric" wire:model.live.debounce.250ms="quantities.{{ $activity->id }}" @disabled(! $canEdit) aria-label="{{ $activity->name }}">
                                     <button type="button" class="pdc-step-btn" wire:click="incrementActivity({{ $activity->id }})" @disabled(! $canEdit) aria-label="Palielināt: {{ $activity->name }}">+</button>
                                 </div>
-                                <div class="pdc-activity-points">{{ $points }} p.</div>
                             </div>
                         @endforeach
                     </div>
                 @endif
             @endforeach
-
-            <div class="pdc-total-line">
-                <span>Punkti kopā</span>
-                <span>{{ $previewPoints }} punkti</span>
-            </div>
 
             <div style="margin-top:0.85rem;">
                 <label for="pdc-report-comment" class="pdc-metric-label">Komentārs</label>

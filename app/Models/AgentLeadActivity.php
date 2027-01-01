@@ -38,18 +38,6 @@ class AgentLeadActivity extends Model
         return intdiv(max(0, $quantity), $size) * (int) $this->points_per_unit;
     }
 
-    public function pointsHint(): string
-    {
-        $size = max(1, (int) $this->unit_size);
-        $points = (int) $this->points_per_unit;
-
-        if ($size === 1) {
-            return $points.' '.($points === 1 ? 'punkts' : 'punkti').' par vienu';
-        }
-
-        return $points.' '.($points === 1 ? 'punkts' : 'punkti').' par katriem '.$size;
-    }
-
     public function categoryLabel(): string
     {
         return self::CATEGORIES[$this->category] ?? $this->category;

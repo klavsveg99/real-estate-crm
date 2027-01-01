@@ -20,13 +20,13 @@ class WeeklyReportResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-clipboard-document-list';
 
-    protected static ?string $navigationLabel = 'Nedēļas atskaites';
+    protected static ?string $navigationLabel = 'Aģentu pārskati';
 
     protected static string|UnitEnum|null $navigationGroup = 'Darbplūsma';
 
-    protected static ?string $modelLabel = 'Nedēļas atskaite';
+    protected static ?string $modelLabel = 'Aģentu pārskats';
 
-    protected static ?string $pluralModelLabel = 'Nedēļas atskaites';
+    protected static ?string $pluralModelLabel = 'Aģentu pārskati';
 
     protected static ?int $navigationSort = 5;
 

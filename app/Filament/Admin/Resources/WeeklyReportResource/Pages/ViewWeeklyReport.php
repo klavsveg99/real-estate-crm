@@ -40,8 +40,8 @@ class ViewWeeklyReport extends ViewRecord
         $record = $this->getRecord();
 
         return $record instanceof AgentWeeklyReport
-            ? 'Atskaite: '.($record->user?->name ?? '').' - '.$record->weekLabel()
-            : 'Nedēļas atskaite';
+            ? 'Aģentu pārskats: '.($record->user?->name ?? '').' - '.$record->weekLabel()
+            : 'Aģentu pārskats';
     }
 
     protected function getHeaderActions(): array

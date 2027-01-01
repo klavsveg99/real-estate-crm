@@ -23,6 +23,11 @@ use Illuminate\Support\Collection;
 class AgentReportingService
 {
     public const METRICS = [
+        'new_partnerships' => [
+            'label' => 'Jaunas noslēgtās sadarbības',
+            'short' => 'Jaunas sadarbības',
+            'category' => 'clients',
+        ],
         'presented_properties' => [
             'label' => 'Prezentētie objekti no sava portfeļa',
             'short' => 'Prezentētie objekti',
@@ -36,11 +41,6 @@ class AgentReportingService
         'contacted_prospects' => [
             'label' => 'Jauni uzrunāti potenciālie klienti',
             'short' => 'Uzrunātie klienti',
-            'category' => 'clients',
-        ],
-        'new_partnerships' => [
-            'label' => 'Jaunas noslēgtās sadarbības',
-            'short' => 'Jaunas sadarbības',
             'category' => 'clients',
         ],
         'deals' => [

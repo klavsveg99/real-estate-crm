@@ -75,6 +75,6 @@ class ListWeeklyReports extends ListRecords
 
     public function getTitle(): string
     {
-        return 'Nedēļas atskaites';
+        return 'Aģentu pārskati';
     }
 }
