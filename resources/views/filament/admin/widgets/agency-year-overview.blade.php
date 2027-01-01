@@ -208,7 +208,7 @@
         </div>
 
         <div class="pdc-panel">
-            <div class="pdc-panel-heading">Piltuve - {{ $year }}</div>
+            <div class="pdc-panel-heading">Konversija - {{ $year }}</div>
             <div class="pdc-funnel">
                 @foreach ($funnel as $step)
                     <div class="pdc-funnel-step">

@@ -214,7 +214,7 @@
         </div>
 
         <div>
-            <div class="pdc-muted" style="margin-bottom:0.4rem;">Uzņēmuma piltuve - {{ $periodTitle }}</div>
+            <div class="pdc-muted" style="margin-bottom:0.4rem;">Uzņēmuma konversija - {{ $periodTitle }}</div>
             <div class="pdc-funnel">
                 @foreach ($funnel as $step)
                     <div class="pdc-funnel-step">

@@ -282,7 +282,7 @@
     </x-filament::section>
 
     <div class="pdc-perf-two">
-        <x-filament::section heading="Piltuve">
+        <x-filament::section heading="Konversija">
             <div class="pdc-funnel">
                 @foreach ($funnel as $step)
                     <div class="pdc-funnel-step">
