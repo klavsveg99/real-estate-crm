@@ -137,7 +137,7 @@ class MyReport extends Page
         if (! $service->isAgentWeekEditable($week)) {
             Notification::make()
                 ->title('Šo nedēļu vairs nevar labot')
-                ->body('Atskaiti var aizpildīt no piektdienas līdz svētdienas 23:59. Pēc termiņa to var labot tikai administrators.')
+                ->body('Pārskatu var aizpildīt no piektdienas līdz svētdienas 23:59. Pēc termiņa to var labot tikai administrators.')
                 ->danger()
                 ->send();
 
@@ -164,7 +164,7 @@ class MyReport extends Page
         $this->dispatchCelebrations($service, $week, $report, $previousMetrics, $metrics, $previousMonthPoints, $afterMonthPoints);
 
         Notification::make()
-            ->title('Nedēļas atskaite saglabāta')
+            ->title('Nedēļas pārskats saglabāts')
             ->success()
             ->send();
 

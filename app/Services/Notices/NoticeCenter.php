@@ -488,7 +488,7 @@ class NoticeCenter
 
     /**
      * Piektdien un svētdien (pēc 18:00) atgādina aģentiem par nedēļas
-     * atskaiti. Paziņojumi nāk no viena avota, tāpēc tie paši parādās gan
+     * pārskatu. Paziņojumi nāk no viena avota, tāpēc tie paši parādās gan
      * augšējā labā stūra popupā, gan "Šodien jāizdara".
      *
      * @param  Collection<string, NotificationDismissal>  $dismissals
@@ -523,11 +523,11 @@ class NoticeCenter
 
         return [[
             'key' => $key,
-            'type' => 'Nedēļas atskaite',
+            'type' => 'Nedēļas pārskats',
             'type_color' => 'gray',
             'icon' => $late ? 'heroicon-o-exclamation-triangle' : 'heroicon-o-clipboard-document-check',
             'urgent' => $late,
-            'title' => $late ? 'Atgādinājums: iesniedz nedēļas atskaiti' : 'Aizpildi nedēļas atskaiti',
+            'title' => $late ? 'Atgādinājums: iesniedz nedēļas pārskatu' : 'Aizpildi nedēļas pārskatu',
             'url' => MyReport::getUrl(),
             'fields' => array_values(array_filter([
                 ['label' => 'Nedēļa', 'value' => $weekStart->format('d.m').' - '.$weekStart->copy()->addDays(6)->format('d.m.Y')],
@@ -569,7 +569,7 @@ class NoticeCenter
                 'type_color' => 'gray',
                 'icon' => 'heroicon-o-chart-bar',
                 'urgent' => false,
-                'title' => $report?->isSubmitted() ? 'Pagājušās nedēļas rezultāti' : 'Nedēļas atskaite nav iesniegta',
+                'title' => $report?->isSubmitted() ? 'Pagājušās nedēļas rezultāti' : 'Nedēļas pārskats nav iesniegts',
                 'url' => MyReport::getUrl(['week' => $weekStart->toDateString()]),
                 'fields' => $report?->isSubmitted() ? [
                     ['label' => 'Punkti', 'value' => (string) $points],
@@ -704,7 +704,7 @@ class NoticeCenter
     }
 
     /**
-     * Jauni personīgie rekordi no pēdējās iesniegtās atskaites.
+     * Jauni personīgie rekordi no pēdējā iesniegtā pārskata.
      *
      * @param  Collection<string, NotificationDismissal>  $dismissals
      * @return array<int, array<string, mixed>>

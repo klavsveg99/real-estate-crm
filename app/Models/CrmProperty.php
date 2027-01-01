@@ -166,7 +166,7 @@ class CrmProperty extends Model
                 }
             }
             // Cena vai statuss mainīts → atiestata 45 dienu atgādinājuma
-            // atskaiti un jau aizvērto paziņojumu.
+            // pārskatu un jau aizvērto paziņojumu.
             if (empty($property->price_status_changed_at) || $property->isDirty('price_eur') || $property->isDirty('status')) {
                 $property->price_status_changed_at = now();
                 if ($property->exists) {

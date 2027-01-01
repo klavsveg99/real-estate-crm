@@ -17,7 +17,7 @@ class SendWeeklyReportMissedEmail extends Command
 {
     protected $signature = 'pdc:weekly-report-missed-email';
 
-    protected $description = 'Nosūta e-pastu aģentiem, kuri nav iesnieguši iepriekšējās nedēļas atskaiti.';
+    protected $description = 'Nosūta e-pastu aģentiem, kuri nav iesnieguši iepriekšējās nedēļas pārskatu.';
 
     public function handle(AgentReportingService $service, EmailSender $mailer): int
     {
@@ -43,14 +43,14 @@ class SendWeeklyReportMissedEmail extends Command
 
             $url = route('filament.admin.pages.mans-parskats');
             $body = '<p>Sveiki, '.e($agent->name).'!</p>'
-                .'<p>Nedēļas atskaite par <strong>'.$weekLabel.'</strong> nav iesniegta līdz svētdienas 23:59.</p>'
-                .'<p>Lūdzu, sazinies ar administratoru, ja atskaite vēl jāpievieno.</p>'
+                .'<p>Nedēļas pārskats par <strong>'.$weekLabel.'</strong> nav iesniegts līdz svētdienas 23:59.</p>'
+                .'<p>Lūdzu, sazinies ar administratoru, ja pārskats vēl jāpievieno.</p>'
                 .'<p><a href="'.e($url).'">Atvērt manu pārskatu</a></p>';
 
             try {
                 $mailer->send(
                     $agent->email,
-                    'Nedēļas atskaite nav iesniegta',
+                    'Nedēļas pārskats nav iesniegts',
                     $body,
                     [],
                     null,
@@ -65,7 +65,7 @@ class SendWeeklyReportMissedEmail extends Command
             }
         }
 
-        $this->info('Nosūtīti atgādinājumi par neiesniegto atskaiti: '.$sent);
+        $this->info('Nosūtīti atgādinājumi par neiesniegto pārskatu: '.$sent);
 
         return self::SUCCESS;
     }

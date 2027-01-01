@@ -49,7 +49,7 @@ Schedule::command('pdc:sync-client-statuses')
     ->name('sync-client-statuses')
     ->withoutOverlapping();
 
-// Vienīgais e-pasts par nedēļas atskaitēm: pirmdien 10:00 tiem aģentiem,
+// Vienīgais e-pasts par nedēļas pārskatiem: pirmdien 10:00 tiem aģentiem,
 // kuri svētdienas termiņu palaiduši garām. Pārējie atgādinājumi ir CRM.
 Schedule::command('pdc:weekly-report-missed-email')
     ->weeklyOn(1, '10:00')

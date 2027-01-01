@@ -19,7 +19,7 @@ class ListWeeklyReports extends ListRecords
     {
         return [
             Action::make('create_report')
-                ->label('Pievienot atskaiti')
+                ->label('Pievienot pārskatu')
                 ->icon('heroicon-o-plus')
                 ->color('primary')
                 ->form([
@@ -53,7 +53,7 @@ class ListWeeklyReports extends ListRecords
 
                     $report = $service->saveAdminReport($user, $weekStart, $metrics, [], null);
 
-                    Notification::make()->title('Atskaite izveidota')->success()->send();
+                    Notification::make()->title('Pārskats izveidots')->success()->send();
                     $this->redirect(WeeklyReportResource::getUrl('view', ['record' => $report]));
                 }),
         ];

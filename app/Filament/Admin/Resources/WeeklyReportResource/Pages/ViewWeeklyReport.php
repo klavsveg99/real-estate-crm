@@ -116,7 +116,7 @@ class ViewWeeklyReport extends ViewRecord
         $this->record->refresh();
         $this->fillReport();
 
-        Notification::make()->title('Atskaite saglabāta')->success()->send();
+        Notification::make()->title('Pārskats saglabāts')->success()->send();
     }
 
     /** @return array<int, array<string, mixed>> */

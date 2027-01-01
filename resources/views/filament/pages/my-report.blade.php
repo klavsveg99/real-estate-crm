@@ -68,7 +68,7 @@
     </style>
 
     <div class="pdc-my-report">
-        <x-filament::section heading="Nedēļas atskaite">
+        <x-filament::section heading="Nedēļas pārskats">
             <div class="pdc-form-bar">
                 <label for="pdc-report-week">
                     <span>Nedēļa</span>
@@ -89,11 +89,11 @@
             </div>
 
             @if ($beforeFriday)
-                <div class="pdc-disabled-note" style="margin-top:0.75rem;">Atskaiti par šo nedēļu var aizpildīt no piektdienas.</div>
+                <div class="pdc-disabled-note" style="margin-top:0.75rem;">Pārskatu par šo nedēļu var aizpildīt no piektdienas.</div>
             @elseif (! $canEdit && $isCurrentWeek)
-                <div class="pdc-disabled-note" style="margin-top:0.75rem;">Šī nedēļa ir slēgta labošanai. Pēc termiņa atskaiti var labot tikai administrators.</div>
+                <div class="pdc-disabled-note" style="margin-top:0.75rem;">Šī nedēļa ir slēgta labošanai. Pēc termiņa pārskatu var labot tikai administrators.</div>
             @elseif (! $canEdit && $isCurrentWeek === false)
-                <div class="pdc-disabled-note" style="margin-top:0.75rem;">Atskaiti par iepriekšējo nedēļu var labot tikai administrators.</div>
+                <div class="pdc-disabled-note" style="margin-top:0.75rem;">Pārskatu par iepriekšējo nedēļu var labot tikai administrators.</div>
             @endif
 
             <div class="pdc-metrics-grid" style="margin-top:0.85rem;">
@@ -155,7 +155,7 @@
                 <div></div>
                 <button type="button" class="pdc-save-btn" wire:click="saveReport" wire:loading.attr="disabled" @disabled(! $canEdit)>
                     <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
-                    <span wire:loading.remove wire:target="saveReport">Saglabāt atskaiti</span>
+                    <span wire:loading.remove wire:target="saveReport">Saglabāt pārskatu</span>
                     <span wire:loading wire:target="saveReport">Saglabā...</span>
                 </button>
             </div>
