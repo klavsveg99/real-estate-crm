@@ -1,10 +1,21 @@
 @auth
     @php
-        $featureAnnouncement = app(\App\Services\Announcements\FeatureAnnouncements::class)
-            ->nextFor(auth()->user());
+        $pendingAnnouncements = app(\App\Services\Announcements\FeatureAnnouncements::class)
+            ->pendingFor(auth()->user());
+        $popupPages = [];
+        $seenUrls = [];
+
+        foreach ($pendingAnnouncements as $announcement) {
+            $seenUrls[] = route('feature-announcements.seen', ['feature' => $announcement['key']]);
+
+            foreach ($announcement['pages'] as $page) {
+                $page['kicker'] = $announcement['kicker'];
+                $popupPages[] = $page;
+            }
+        }
     @endphp
 
-    @if ($featureAnnouncement)
+    @if ($popupPages !== [])
         <style>
             [x-cloak] { display: none !important; }
 
@@ -134,11 +145,11 @@
 
         <div
             class="pdc-feature-popup"
-            data-seen-url="{{ route('feature-announcements.seen', ['feature' => $featureAnnouncement['key']]) }}"
+            data-seen-urls="{{ json_encode($seenUrls) }}"
             x-data="{
                 open: true,
                 page: 0,
-                total: {{ count($featureAnnouncement['pages']) }},
+                total: {{ count($popupPages) }},
                 next() {
                     if (this.page < this.total - 1) this.page++;
                 },
@@ -167,15 +178,17 @@
                 class="pdc-feature-popup-window"
                 role="dialog"
                 aria-modal="true"
-                aria-label="{{ $featureAnnouncement['kicker'] }} - {{ $featureAnnouncement['title'] }}"
+                aria-label="{{ $popupPages[0]['kicker'] }} - {{ $popupPages[0]['title'] }}"
                 x-trap.noreturn="open"
                 x-init="$nextTick(() => $el.querySelector('.pdc-feature-popup-close')?.focus())"
             >
                 <div class="pdc-feature-popup-head">
                     <div>
-                        <div class="pdc-feature-popup-kicker">{{ $featureAnnouncement['kicker'] }}</div>
-                        @foreach ($featureAnnouncement['pages'] as $pageIndex => $page)
-                            <h2 class="pdc-feature-popup-title" x-show="page === {{ $pageIndex }}" @if ($pageIndex > 0) x-cloak @endif>{{ $page['title'] }}</h2>
+                        @foreach ($popupPages as $pageIndex => $page)
+                            <div class="pdc-feature-popup-heading" x-show="page === {{ $pageIndex }}" @if ($pageIndex > 0) x-cloak @endif>
+                                <div class="pdc-feature-popup-kicker">{{ $page['kicker'] }}</div>
+                                <h2 class="pdc-feature-popup-title">{{ $page['title'] }}</h2>
+                            </div>
                         @endforeach
                     </div>
 
@@ -192,13 +205,13 @@
                     </button>
                 </div>
 
-                @foreach ($featureAnnouncement['pages'] as $pageIndex => $page)
+                @foreach ($popupPages as $pageIndex => $page)
                     <div class="pdc-feature-popup-page" x-show="page === {{ $pageIndex }}" @if ($pageIndex > 0) x-cloak @endif>
                         <div class="pdc-feature-popup-body">
                             @if (filled($page['body_html'] ?? null))
                                 <p>{!! $page['body_html'] !!}</p>
                             @elseif (filled($page['body'] ?? null))
-                                <p>{{ $page['body'] }}</p>
+                                <p>{!! nl2br(e($page['body'])) !!}</p>
                             @endif
 
                             @if ($page['bullets'] !== [])
@@ -213,7 +226,7 @@
                 @endforeach
 
                 <div class="pdc-feature-popup-foot">
-                    @if (count($featureAnnouncement['pages']) > 1)
+                    @if (count($popupPages) > 1)
                         <div class="pdc-feature-popup-pager">
                             <x-filament::button color="gray" x-show="page > 0" x-on:click="prev()">
                                 Atpakaļ
@@ -226,7 +239,7 @@
                     @endif
 
                     <div class="pdc-feature-popup-actions">
-                        @foreach ($featureAnnouncement['pages'] as $pageIndex => $page)
+                        @foreach ($popupPages as $pageIndex => $page)
                             @if ($page['link_url'])
                                 <x-filament::button tag="a" :href="$page['link_url']" x-on:click="markSeen()" x-show="page === {{ $pageIndex }}" x-cloak>
                                     {{ $page['link_label'] }}
@@ -250,21 +263,19 @@
 
                 window.pdcFeatureAnnouncementSeenSent = true;
 
-                const url = document.querySelector('.pdc-feature-popup')?.dataset.seenUrl;
+                const urls = JSON.parse(document.querySelector('.pdc-feature-popup')?.dataset.seenUrls || '[]');
 
-                if (!url) {
-                    return;
-                }
-
-                fetch(url, {
-                    method: 'POST',
-                    headers: {
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
-                        'X-Requested-With': 'XMLHttpRequest',
-                        'Accept': 'application/json',
-                    },
-                    keepalive: true,
-                }).catch(() => {});
+                urls.forEach((url) => {
+                    fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Accept': 'application/json',
+                        },
+                        keepalive: true,
+                    }).catch(() => {});
+                });
             };
         </script>
     @endif

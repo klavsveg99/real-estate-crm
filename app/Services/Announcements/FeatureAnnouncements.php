@@ -17,21 +17,28 @@ use Illuminate\Support\Facades\Schema;
 /**
  * One-time "new feature" popups. Add a new entry to definitions() and the
  * popup appears once for every matching user; no bespoke Blade partial or
- * route is needed. Only the first unseen announcement is shown at a time.
+ * route is needed. All unseen announcements are combined into one popup,
+ * newest first, with each announcement/page shown as a popup page.
  */
 class FeatureAnnouncements
 {
-    /** @return array<string, mixed>|null */
-    public function nextFor(User $user): ?array
+    /**
+     * All unseen announcements for the user, newest first.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function pendingFor(User $user): array
     {
         if (! Schema::hasTable('feature_announcement_views')) {
-            return null;
+            return [];
         }
 
         $seen = FeatureAnnouncementView::query()
             ->where('user_id', $user->id)
             ->pluck('feature_key')
             ->all();
+
+        $pending = [];
 
         foreach ($this->definitions() as $key => $definition) {
             if (in_array($key, $seen, true)) {
@@ -79,7 +86,7 @@ class FeatureAnnouncements
                 'bullets' => [], 'link_label' => null, 'link_url' => null,
             ];
 
-            return [
+            $pending[] = [
                 'key' => $key,
                 'kicker' => $definition['kicker'],
                 'title' => $first['title'],
@@ -92,7 +99,13 @@ class FeatureAnnouncements
             ];
         }
 
-        return null;
+        return $pending;
+    }
+
+    /** @return array<string, mixed>|null */
+    public function nextFor(User $user): ?array
+    {
+        return $this->pendingFor($user)[0] ?? null;
     }
 
     public function markSeen(User $user, string $key): void
@@ -117,8 +130,15 @@ class FeatureAnnouncements
     private function definitions(): array
     {
         return [
-            // Newer announcements first: the report notices reach each role
-            // before the older announcements.
+            // Newer announcements first: pending notices are shown in array
+            // order across popup pages.
+            'jaunais-gads-2027' => [
+                'kicker' => 'Sveiciens',
+                'title' => 'Laimīgu jauno gadu!',
+                'body' => "Novēlu jums visiem veiksmīgu, laimīgu un izaugsmes pilnu jauno gadu!\n- Roberts",
+                'audience' => fn (User $user): bool => true,
+            ],
+
             'admin-parskati' => [
                 'kicker' => 'Kas jauns',
                 'title' => 'Administrācijas iespējas',
@@ -134,9 +154,9 @@ class FeatureAnnouncements
                     ],
                     [
                         'title' => 'Aktivitātes un mērķi',
-                        'body' => 'Pārskata aktivitātes un mērķus iestati administrācijā.',
+                        'body' => 'Aktivitātes, to punktu vērtības un mērķus iestati administrācijā.',
                         'bullets' => [
-                            'Iestatījumi → Nedēļas pārskats: pievieno, labo un dzēš līdu aktivitātes, to vienības un punktus.',
+                            'Iestatījumi → Nedēļas pārskats: pievieno, labo un dzēš līdu aktivitātes, to vienības un punktu vērtības.',
                             'Aktīvās aktivitātes parādās aģentu formā; noraidīto rindu punkti netiek skaitīti.',
                             'Nedēļas mērķus katram aģentam iestati sadaļā Aģenti → aģenta profils → Nedēļas mērķi.',
                         ],
