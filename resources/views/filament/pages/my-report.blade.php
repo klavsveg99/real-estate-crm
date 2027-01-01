@@ -49,7 +49,9 @@
         .pdc-my-report .pdc-step-btn:disabled { opacity: 0.45; cursor: not-allowed; }
         .pdc-my-report .pdc-step-btn:hover:not(:disabled) { background: #eef4f2; border-color: #98bcb8; }
         .dark .pdc-my-report .pdc-step-btn:hover:not(:disabled) { background: #27303a; }
-        .pdc-my-report .pdc-stepper input { flex: 1 1 auto; min-width: 0; width: auto; text-align: center; font-size: 1.05rem; font-weight: 700; }
+        .pdc-my-report .pdc-stepper input { flex: 1 1 auto; min-width: 0; width: auto; padding-left: 0; padding-right: 0; text-align: center !important; font-size: 1.05rem; font-weight: 700; -moz-appearance: textfield; appearance: textfield; }
+        .pdc-my-report .pdc-stepper input::-webkit-outer-spin-button,
+        .pdc-my-report .pdc-stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
         .pdc-my-report .pdc-activity-group { margin-top: 0.75rem; }
         .pdc-my-report .pdc-activity-group:first-child { margin-top: 0; }
         .pdc-my-report .pdc-activity-group-title { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; padding: 0.35rem 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #285854; border-bottom: 1px solid #e5e7eb; }
