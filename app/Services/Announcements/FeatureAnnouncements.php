@@ -97,8 +97,8 @@ class FeatureAnnouncements
                 'body' => 'Tava jaunā personīgā lapa ar nedēļas pārskatu, punktiem un izaugsmi.',
                 'bullets' => [
                     'Aizpildi nedēļas pārskatu no piektdienas līdz svētdienas 23:59.',
-                    'Krāj punktus par līdu darbībām un ceļ savu komisijas daļu līdz 55% vai 60%.',
-                    'Seko rekordiem un sasniegumiem - jaunus svinēsim ar konfeti.',
+                    'Krāj punktus par līdu darbībām un pacel savu komisiju.',
+                    'Seko rekordiem un sasniegumiem',
                 ],
                 'link_label' => 'Atvērt manu pārskatu',
                 'link_url' => fn (User $user): string => MyReport::getUrl(),
