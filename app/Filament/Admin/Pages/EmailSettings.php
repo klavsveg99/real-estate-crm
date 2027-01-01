@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Admin\Pages;
 
 use App\Filament\Admin\Widgets\GreetingHistoryTable;
+use App\Filament\Admin\Widgets\LeadActivitySettingsTable;
 use App\Filament\Admin\Widgets\OfferHistoryTable;
 use App\Models\EmailSetting;
 use Filament\Actions\Action;
@@ -185,6 +186,14 @@ class EmailSettings extends Page
                             ->columnSpanFull(),
 
                         Livewire::make(OfferHistoryTable::class)
+                            ->columnSpanFull(),
+                    ]),
+
+                Section::make('Nedēļas pārskats')
+                    ->collapsible()
+                    ->collapsed()
+                    ->schema([
+                        Livewire::make(LeadActivitySettingsTable::class)
                             ->columnSpanFull(),
                     ]),
 
